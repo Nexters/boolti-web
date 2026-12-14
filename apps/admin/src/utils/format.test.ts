@@ -57,4 +57,13 @@ describe('maskPhoneNumber', () => {
   it('빈 값은 빈 값으로 둔다', () => {
     expect(maskPhoneNumber('')).toBe('');
   });
+
+  it('전각 숫자도 숫자로 읽어 가린다', () => {
+    expect(maskPhoneNumber('０１０１２３４５６７８')).toBe('010-****-5678');
+  });
+
+  it('숫자로 읽을 수 없는 값은 전부 가린다', () => {
+    expect(maskPhoneNumber('abc')).toBe('***');
+    expect(maskPhoneNumber('١٢٣٤٥٦٧٨٩٠١')).toBe('***********');
+  });
 });
