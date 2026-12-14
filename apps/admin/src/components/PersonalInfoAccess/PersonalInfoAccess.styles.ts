@@ -6,12 +6,9 @@ const Form = styled.form`
   flex-direction: column;
   gap: 32px;
   margin: 16px 0;
-  /* 모바일에서는 다이얼로그가 전체 화면이 되므로 버튼을 화면 아래로 내린다. ShowDeleteForm 과 같은 높이 기준이다. */
-  min-height: calc(100dvh - 148px);
 
   ${mq_lg} {
     margin: 0;
-    min-height: auto;
   }
 `;
 
@@ -77,7 +74,6 @@ const AgreementLabel = styled.label`
 
 const ButtonArea = styled.div`
   display: flex;
-  margin-top: auto;
 
   button {
     width: 100%;

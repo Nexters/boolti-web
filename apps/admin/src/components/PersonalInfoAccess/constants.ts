@@ -14,6 +14,12 @@ export interface ReasonOption<Reason extends string = string> {
 
 export const ETC_REASON = 'ETC';
 
+/** 확인창 제목. 다이얼로그를 여는 쪽(결제·방문자 페이지)이 같이 쓴다. */
+export const DIALOG_TITLE = {
+  unmask: '연락처 마스킹 해제',
+  download: '명단 다운로드',
+} as const;
+
 /** '기타' 사유의 최소 글자 수. 피그마 프레임 이름 「사유 6자 이상 입력」 기준 */
 export const ETC_REASON_MIN_LENGTH = 6;
 
