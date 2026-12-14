@@ -75,6 +75,11 @@ const AgreementLabel = styled.label`
   cursor: pointer;
 `;
 
+const Notice = styled.p`
+  ${({ theme }) => theme.typo.b1};
+  color: ${({ theme }) => theme.palette.grey.g50};
+`;
+
 const ButtonArea = styled.div`
   display: flex;
   margin-top: auto;
@@ -101,5 +106,6 @@ export default {
   RadioList,
   EtcInput,
   AgreementLabel,
+  Notice,
   ButtonArea,
 };

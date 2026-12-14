@@ -1,54 +1,79 @@
+import type {
+  PaymentExportRequest,
+  ShowExportFormat,
+  ShowExportPhone,
+  VisitorExportRequest,
+} from '@boolti/api';
 import { Button, Checkbox, RadioButton } from '@boolti/ui';
 import { FormEvent, useState } from 'react';
 
 import AccessReasonFields from './AccessReasonFields';
-import { AccessReason, AccessReasonValue, isAccessReasonValid } from './constants';
+import { AccessReasonValue, DOWNLOAD_CONFIG, ETC_REASON, isAccessReasonValid } from './constants';
 import Styled from './PersonalInfoAccess.styles';
 
-export interface ListDownloadFormValues {
-  reason: AccessReason;
-  reasonDetail?: string;
-  /** true 면 파일의 연락처를 010-****-0000 형태로 가린다 */
-  isPhoneMasked: boolean;
-}
+type FormProps =
+  | {
+      kind: 'visitors';
+      onSubmit: (request: { kind: 'visitors' } & VisitorExportRequest) => void;
+    }
+  | {
+      kind: 'payments';
+      onSubmit: (request: { kind: 'payments' } & PaymentExportRequest) => void;
+    };
 
-interface Props {
+type Props = FormProps & {
+  format: ShowExportFormat;
   isSubmitting?: boolean;
-  onSubmit: (values: ListDownloadFormValues) => void;
-}
+};
 
-const ListDownloadForm = ({ isSubmitting = false, onSubmit }: Props) => {
+const ListDownloadForm = ({ kind, format, isSubmitting = false, onSubmit }: Props) => {
+  const config = DOWNLOAD_CONFIG[kind];
   const [reasonValue, setReasonValue] = useState<AccessReasonValue>({
     reason: null,
     reasonDetail: '',
   });
-  const [isPhoneMasked, setIsPhoneMasked] = useState<boolean | null>(null);
+  // PRD: 화면의 해제 상태와 관계없이 기본값은 항상 가린 상태다.
+  const [phone, setPhone] = useState<ShowExportPhone>('MASKED');
   const [isAgreed, setIsAgreed] = useState(false);
 
-  const canSubmit =
-    isAccessReasonValid(reasonValue) && isPhoneMasked !== null && isAgreed && !isSubmitting;
+  const canSubmit = isAccessReasonValid(reasonValue) && isAgreed && !isSubmitting;
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
-    if (!canSubmit || reasonValue.reason === null || isPhoneMasked === null) return;
+    if (!canSubmit || reasonValue.reason === null) return;
 
-    onSubmit({
-      reason: reasonValue.reason,
-      reasonDetail: reasonValue.reason === 'ETC' ? reasonValue.reasonDetail.trim() : undefined,
-      isPhoneMasked,
-    });
+    const common = {
+      format,
+      reasonText: reasonValue.reason === ETC_REASON ? reasonValue.reasonDetail.trim() : null,
+      phone,
+    };
+
+    // 사유 값은 설정의 선택지에서만 고를 수 있으므로 각 종류의 사유 타입과 같다.
+    if (kind === 'visitors') {
+      onSubmit({
+        kind,
+        ...common,
+        reason: reasonValue.reason as VisitorExportRequest['reason'],
+        consentVersion: DOWNLOAD_CONFIG.visitors.consentVersion,
+      });
+    } else {
+      onSubmit({
+        kind,
+        ...common,
+        reason: reasonValue.reason as PaymentExportRequest['reason'],
+        consentVersion: DOWNLOAD_CONFIG.payments.consentVersion,
+      });
+    }
   };
 
   return (
     <Styled.Form onSubmit={handleSubmit}>
       <Styled.Contents>
-        <Styled.Description>
-          파일에 이름과 연락처 같은 개인정보가 포함됩니다. 공연 운영 목적으로만 사용하고, 공연이
-          끝나면 파일을 삭제해 주세요.
-        </Styled.Description>
+        <Styled.Description>{config.description}</Styled.Description>
         <AccessReasonFields
           title="다운로드 사유"
           name="downloadReason"
+          options={config.reasons}
           value={reasonValue}
           onChange={setReasonValue}
         />
@@ -58,14 +83,14 @@ const ListDownloadForm = ({ isSubmitting = false, onSubmit }: Props) => {
             <RadioButton
               name="phoneMasking"
               label="포함 (예: 010-****-0000)"
-              checked={isPhoneMasked === true}
-              onChange={() => setIsPhoneMasked(true)}
+              checked={phone === 'MASKED'}
+              onChange={() => setPhone('MASKED')}
             />
             <RadioButton
               name="phoneMasking"
               label="해제 (예: 010-0000-0000)"
-              checked={isPhoneMasked === false}
-              onChange={() => setIsPhoneMasked(false)}
+              checked={phone === 'FULL'}
+              onChange={() => setPhone('FULL')}
             />
           </Styled.RadioList>
         </Styled.InputSet>
@@ -75,10 +100,9 @@ const ListDownloadForm = ({ isSubmitting = false, onSubmit }: Props) => {
             checked={isAgreed}
             onChange={(event) => setIsAgreed(event.target.checked)}
           />
-          {
-            '방문자 정보를 공연 운영 목적 외에 사용하지 않고,\n공연 종료 30일 후에는 파일을 삭제할게요.'
-          }
+          {config.agreement}
         </Styled.AgreementLabel>
+        {config.notice && <Styled.Notice>{config.notice}</Styled.Notice>}
       </Styled.Contents>
       <Styled.ButtonArea>
         <Button type="submit" size="bold" colorTheme="primary" disabled={!canSubmit}>

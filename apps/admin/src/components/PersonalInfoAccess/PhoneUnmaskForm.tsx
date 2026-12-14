@@ -2,20 +2,28 @@ import { Button, Checkbox } from '@boolti/ui';
 import { FormEvent, useState } from 'react';
 
 import AccessReasonFields from './AccessReasonFields';
-import { AccessReason, AccessReasonValue, isAccessReasonValid } from './constants';
+import {
+  AccessReasonValue,
+  ETC_REASON,
+  isAccessReasonValid,
+  PersonalInfoKind,
+  UNMASK_CONFIG,
+} from './constants';
 import Styled from './PersonalInfoAccess.styles';
 
 export interface PhoneUnmaskFormValues {
-  reason: AccessReason;
-  reasonDetail?: string;
+  reason: string;
+  reasonText: string | null;
 }
 
 interface Props {
+  kind: PersonalInfoKind;
   isSubmitting?: boolean;
   onSubmit: (values: PhoneUnmaskFormValues) => void;
 }
 
-const PhoneUnmaskForm = ({ isSubmitting = false, onSubmit }: Props) => {
+const PhoneUnmaskForm = ({ kind, isSubmitting = false, onSubmit }: Props) => {
+  const config = UNMASK_CONFIG[kind];
   const [reasonValue, setReasonValue] = useState<AccessReasonValue>({
     reason: null,
     reasonDetail: '',
@@ -30,7 +38,7 @@ const PhoneUnmaskForm = ({ isSubmitting = false, onSubmit }: Props) => {
 
     onSubmit({
       reason: reasonValue.reason,
-      reasonDetail: reasonValue.reason === 'ETC' ? reasonValue.reasonDetail.trim() : undefined,
+      reasonText: reasonValue.reason === ETC_REASON ? reasonValue.reasonDetail.trim() : null,
     });
   };
 
@@ -43,6 +51,7 @@ const PhoneUnmaskForm = ({ isSubmitting = false, onSubmit }: Props) => {
         <AccessReasonFields
           title="해제 사유"
           name="unmaskReason"
+          options={config.reasons}
           value={reasonValue}
           onChange={setReasonValue}
         />
@@ -53,7 +62,7 @@ const PhoneUnmaskForm = ({ isSubmitting = false, onSubmit }: Props) => {
           checked={isAgreed}
           onChange={(event) => setIsAgreed(event.target.checked)}
         />
-        방문자 정보를 공연 운영 목적 외에 사용하지 않을게요.
+        {config.agreement}
       </Styled.AgreementLabel>
       <Styled.ButtonArea>
         <Button type="submit" size="bold" colorTheme="primary" disabled={!canSubmit}>

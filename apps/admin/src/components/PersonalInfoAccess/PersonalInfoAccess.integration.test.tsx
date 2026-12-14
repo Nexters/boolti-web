@@ -71,7 +71,7 @@ afterEach(() => {
 describe('PhoneUnmaskForm', () => {
   it('사유와 동의를 모두 골라야 제출된다', () => {
     const onSubmit = vi.fn();
-    wrap(<PhoneUnmaskForm onSubmit={onSubmit} />);
+    wrap(<PhoneUnmaskForm kind="visitors" onSubmit={onSubmit} />);
     const submit = screen.getByRole('button', { name: '연락처 보기' });
 
     expect(submit).toHaveProperty('disabled', true);
@@ -81,12 +81,12 @@ describe('PhoneUnmaskForm', () => {
     expect(submit).toHaveProperty('disabled', false);
 
     fireEvent.click(submit);
-    expect(onSubmit).toHaveBeenCalledWith({ reason: 'ENTRANCE_CHECK', reasonDetail: undefined });
+    expect(onSubmit).toHaveBeenCalledWith({ reason: 'ENTRY_CHECK', reasonText: null });
   });
 
   it("'기타' 사유는 6자 이상이어야 제출된다", () => {
     const onSubmit = vi.fn();
-    wrap(<PhoneUnmaskForm onSubmit={onSubmit} />);
+    wrap(<PhoneUnmaskForm kind="visitors" onSubmit={onSubmit} />);
     fireEvent.click(screen.getByLabelText('기타'));
     fireEvent.click(screen.getByRole('checkbox'));
     const input = screen.getByLabelText('기타 사유');
@@ -98,28 +98,59 @@ describe('PhoneUnmaskForm', () => {
     expect(submit).toHaveProperty('disabled', false);
 
     fireEvent.click(submit);
-    expect(onSubmit).toHaveBeenCalledWith({ reason: 'ETC', reasonDetail: '테스트 중입니다.' });
+    expect(onSubmit).toHaveBeenCalledWith({ reason: 'ETC', reasonText: '테스트 중입니다.' });
+  });
+
+  it('결제 관리에서는 결제용 사유와 동의 문구를 보여준다', () => {
+    wrap(<PhoneUnmaskForm kind="payments" onSubmit={vi.fn()} />);
+    expect(screen.getByLabelText('정산 확인')).toBeTruthy();
+    expect(screen.getByText('결제 정보를 공연 운영 목적 외에 사용하지 않을게요.')).toBeTruthy();
   });
 });
 
 describe('ListDownloadForm', () => {
-  it('사유, 마스킹 여부, 동의가 모두 있어야 제출되고 고른 값을 넘긴다', () => {
+  it('방문자: 연락처는 기본으로 가린 상태이고, PRD 계약대로 요청 값을 만든다', () => {
     const onSubmit = vi.fn();
-    wrap(<ListDownloadForm onSubmit={onSubmit} />);
+    wrap(<ListDownloadForm kind="visitors" format="xlsx" onSubmit={onSubmit} />);
     const submit = screen.getByRole('button', { name: '다운로드 받기' });
 
-    fireEvent.click(screen.getByLabelText('공연 관련 안내'));
-    fireEvent.click(screen.getByRole('checkbox'));
+    expect(screen.getByLabelText('포함 (예: 010-****-0000)')).toHaveProperty('checked', true);
+    fireEvent.click(screen.getByLabelText('사전 질문 답변 확인'));
     expect(submit).toHaveProperty('disabled', true);
-
-    fireEvent.click(screen.getByLabelText('해제 (예: 010-0000-0000)'));
+    fireEvent.click(screen.getByRole('checkbox'));
     expect(submit).toHaveProperty('disabled', false);
 
     fireEvent.click(submit);
     expect(onSubmit).toHaveBeenCalledWith({
-      reason: 'SHOW_NOTICE',
-      reasonDetail: undefined,
-      isPhoneMasked: false,
+      kind: 'visitors',
+      format: 'xlsx',
+      reason: 'QNA_CHECK',
+      reasonText: null,
+      phone: 'MASKED',
+      consentVersion: 'visitor-v1',
+    });
+  });
+
+  it('결제: 전체 번호와 기타 사유를 고르면 그 값을 보내고 정산 안내를 보여준다', () => {
+    const onSubmit = vi.fn();
+    wrap(<ListDownloadForm kind="payments" format="csv" onSubmit={onSubmit} />);
+
+    expect(screen.getByText(/정산 금액은 '정산 관리' 탭/)).toBeTruthy();
+    fireEvent.click(screen.getByLabelText('기타'));
+    fireEvent.change(screen.getByLabelText('기타 사유'), {
+      target: { value: '세무 신고 자료 정리' },
+    });
+    fireEvent.click(screen.getByLabelText('해제 (예: 010-0000-0000)'));
+    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(screen.getByRole('button', { name: '다운로드 받기' }));
+
+    expect(onSubmit).toHaveBeenCalledWith({
+      kind: 'payments',
+      format: 'csv',
+      reason: 'ETC',
+      reasonText: '세무 신고 자료 정리',
+      phone: 'FULL',
+      consentVersion: 'payment-v1',
     });
   });
 });
