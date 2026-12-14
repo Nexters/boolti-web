@@ -4,7 +4,7 @@ import Styled from './Alert.styles';
 interface ConfirmProps {
   children: React.ReactNode;
   confirmText?: string;
-  confirmButtonColorTheme?: 'primary' | 'neutral';
+  confirmButtonColorTheme?: 'primary' | 'neutral' | 'line';
   onConfirm?: () => void;
 }
 
