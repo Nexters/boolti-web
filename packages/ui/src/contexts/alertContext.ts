@@ -1,7 +1,7 @@
 import { createContext } from 'react';
 
 export interface AlertOptions {
-  confirmButtonColorTheme?: 'primary' | 'neutral';
+  confirmButtonColorTheme?: 'primary' | 'neutral' | 'line';
 }
 
 export interface AlertButtonText {
