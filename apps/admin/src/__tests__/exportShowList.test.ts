@@ -135,6 +135,7 @@ describe('exportShowList', () => {
 
   it('토큰이 만료돼 401 이 오면 갱신한 뒤 같은 본문으로 한 번 더 보낸다', async () => {
     const exportBodies: unknown[] = [];
+    const exportAuthHeaders: Array<string | null> = [];
     vi.stubGlobal(
       'fetch',
       vi.fn(async (input: Request) => {
@@ -145,6 +146,7 @@ describe('exportShowList', () => {
           });
         }
         exportBodies.push(await input.clone().json());
+        exportAuthHeaders.push(input.headers.get('authorization'));
         return exportBodies.length === 1
           ? new Response('{}', { status: 401, headers: { 'content-type': 'application/json' } })
           : new Response(new Uint8Array([1]), { status: 200 });
@@ -163,6 +165,7 @@ describe('exportShowList', () => {
 
     expect(exportBodies).toHaveLength(2);
     expect(exportBodies[1]).toEqual(exportBodies[0]);
+    expect(exportAuthHeaders).toEqual(['Bearer access-token', 'Bearer new']);
     expect(file.blob.size).toBe(1);
   });
 });

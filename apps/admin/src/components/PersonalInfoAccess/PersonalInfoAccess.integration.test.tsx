@@ -101,6 +101,24 @@ describe('PhoneUnmaskForm', () => {
     expect(onSubmit).toHaveBeenCalledWith({ reason: 'ETC', reasonText: '테스트 중입니다.' });
   });
 
+  it.each([
+    ['5자', '다섯글자다', false],
+    ['6자', '여섯글자이다', true],
+    ['앞뒤 공백을 빼면 5자', '  다섯글자다  ', false],
+    ['100자', '가'.repeat(100), true],
+    ['101자', '가'.repeat(101), false],
+  ])("'기타' 사유 경계값: %s", (_label, value, enabled) => {
+    wrap(<PhoneUnmaskForm kind="visitors" onSubmit={vi.fn()} />);
+    fireEvent.click(screen.getByLabelText('기타'));
+    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.change(screen.getByLabelText('기타 사유'), { target: { value } });
+
+    expect(screen.getByRole('button', { name: '연락처 보기' })).toHaveProperty(
+      'disabled',
+      !enabled,
+    );
+  });
+
   it('결제 관리에서는 결제용 사유와 동의 문구를 보여준다', () => {
     wrap(<PhoneUnmaskForm kind="payments" onSubmit={vi.fn()} />);
     expect(screen.getByLabelText('정산 확인')).toBeTruthy();
@@ -220,6 +238,7 @@ describe('usePersonalInfoPermission', () => {
     await expect(result.current.ensureAllowed('unmask')).resolves.toBe(false);
     expect(alertMock).toHaveBeenCalledTimes(1);
     expect(alertMock.mock.calls[0][1]).toEqual({ confirm: '닫기' });
+    expect(alertMock.mock.calls[0][2]).toEqual({ confirmButtonColorTheme: 'line' });
   });
 
   it('권한 정보를 아직 못 받았으면 안내 없이 막기만 한다', async () => {
