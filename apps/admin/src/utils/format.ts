@@ -31,9 +31,9 @@ export const formatPhoneNumber = (phoneNumber: string) => {
 };
 
 /**
- * 연락처의 가운데 자리를 가린다. 010-1234-5678 은 010-****-5678 이 된다.
- * 가운데 자리가 없는 대표번호(1588-1234)는 그대로 둔다.
- * 형식을 알 수 없는 번호는 적어도 앞쪽 4자리를 가리고 끝의 최대 4자리만 남긴다. 모양을 모를 때 번호가 드러나지 않게 하기 위해서다.
+ * 연락처를 가린다. 규칙은 결제·방문자 정보 다운로드 PRD 와 같다.
+ * - 11자리 010 번호는 가운데 4자리를 가린다. 01012345678 은 010-****-5678 이 된다.
+ * - 그 밖의 번호(해외 번호, 자릿수가 다른 번호)는 끝 4자리만 남기고 나머지 숫자를 모두 가린다.
  */
 export const maskPhoneNumber = (phoneNumber: string) => {
   const digits = phoneNumber.replace(/\D/g, '');
@@ -42,18 +42,20 @@ export const maskPhoneNumber = (phoneNumber: string) => {
     return phoneNumber.trim();
   }
 
-  const parts = formatPhoneNumber(digits).split('-');
-
-  if (parts.length >= 3) {
-    const middleIndex = parts.length - 2;
-    parts[middleIndex] = '*'.repeat(parts[middleIndex].length);
-    return parts.join('-');
+  if (/^010\d{8}$/.test(digits)) {
+    return `010-****-${digits.slice(7)}`;
   }
 
-  if (/^1\d{3}\d{4}$/.test(digits)) {
-    return parts.join('-');
-  }
+  const formatted = formatPhoneNumber(digits);
+  let digitsToKeep = Math.min(4, digits.length);
+  let digitsToMask = digits.length - digitsToKeep;
 
-  const visibleLength = Math.min(4, Math.max(digits.length - 4, 0));
-  return '*'.repeat(digits.length - visibleLength) + digits.slice(digits.length - visibleLength);
+  return formatted.replace(/\d/g, (digit) => {
+    if (digitsToMask > 0) {
+      digitsToMask -= 1;
+      return '*';
+    }
+    digitsToKeep -= 1;
+    return digit;
+  });
 };
