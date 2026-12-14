@@ -19,6 +19,20 @@ describe('parseContentDispositionFileName', () => {
     );
   });
 
+  it('대소문자, 언어 태그, 따옴표가 달라도 읽는다', () => {
+    expect(
+      parseContentDispositionFileName("attachment; FILENAME*=utf-8'ko'%ED%8C%8C%EC%9D%BC.csv"),
+    ).toBe('파일.csv');
+    expect(parseContentDispositionFileName('attachment; filename="a\\"b.csv"')).toBe('a"b.csv');
+  });
+
+  it('경로 문자를 지우고 빈 이름은 null', () => {
+    expect(parseContentDispositionFileName("attachment; filename*=UTF-8''..%2F..%2Fx.csv")).toBe(
+      'x.csv',
+    );
+    expect(parseContentDispositionFileName('attachment; filename=""')).toBeNull();
+  });
+
   it('헤더가 없으면 null', () => {
     expect(parseContentDispositionFileName(null)).toBeNull();
     expect(parseContentDispositionFileName('attachment')).toBeNull();
@@ -117,5 +131,38 @@ describe('exportShowList', () => {
         consentVersion: 'visitor-v1',
       }),
     ).rejects.toMatchObject({ name: 'HTTPError', response: { status: 403 } });
+  });
+
+  it('토큰이 만료돼 401 이 오면 갱신한 뒤 같은 본문으로 한 번 더 보낸다', async () => {
+    const exportBodies: unknown[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: Request) => {
+        if (input.url.includes('/login/refresh')) {
+          return new Response(JSON.stringify({ accessToken: 'new', refreshToken: 'new' }), {
+            status: 200,
+            headers: { 'content-type': 'application/json' },
+          });
+        }
+        exportBodies.push(await input.clone().json());
+        return exportBodies.length === 1
+          ? new Response('{}', { status: 401, headers: { 'content-type': 'application/json' } })
+          : new Response(new Uint8Array([1]), { status: 200 });
+      }),
+    );
+    const exportShowList = await loadExport();
+
+    const file = await exportShowList(104, {
+      kind: 'visitors',
+      format: 'csv',
+      reason: 'ENTRY_CHECK',
+      reasonText: null,
+      phone: 'MASKED',
+      consentVersion: 'visitor-v1',
+    });
+
+    expect(exportBodies).toHaveLength(2);
+    expect(exportBodies[1]).toEqual(exportBodies[0]);
+    expect(file.blob.size).toBe(1);
   });
 });
