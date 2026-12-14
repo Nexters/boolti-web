@@ -50,15 +50,14 @@ export const maskPhoneNumber = (phoneNumber: string) => {
   }
 
   const formatted = formatPhoneNumber(digits);
-  let digitsToKeep = Math.min(4, digits.length);
-  let digitsToMask = digits.length - digitsToKeep;
+  // 4자리 이하는 끝 4자리를 남기면 전부 드러나므로 모두 가린다.
+  let digitsToMask = digits.length <= 4 ? digits.length : digits.length - 4;
 
   return formatted.replace(/\d/g, (digit) => {
     if (digitsToMask > 0) {
       digitsToMask -= 1;
       return '*';
     }
-    digitsToKeep -= 1;
     return digit;
   });
 };

@@ -49,9 +49,9 @@ describe('maskPhoneNumber', () => {
     expect(maskPhoneNumber('15881234')).toBe('****-1234');
   });
 
-  it('자릿수가 맞지 않는 번호도 끝 4자리만 남긴다', () => {
+  it('자릿수가 맞지 않는 번호도 끝 4자리만 남기고, 4자리 이하는 모두 가린다', () => {
     expect(maskPhoneNumber('0101234')).toBe('***-1234');
-    expect(maskPhoneNumber('1234')).toBe('1234');
+    expect(maskPhoneNumber('1234')).toBe('****');
   });
 
   it('빈 값은 빈 값으로 둔다', () => {
