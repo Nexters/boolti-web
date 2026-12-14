@@ -3,7 +3,11 @@ export type ShowExportFormat = 'xlsx' | 'csv';
 
 export type ShowExportPhone = 'MASKED' | 'FULL';
 
-export type VisitorExportReason = 'ENTRY_CHECK' | 'QNA_CHECK' | 'ETC';
+/**
+ * PRD 의 값은 ENTRY_CHECK, QNA_CHECK, ETC 다. 피그마(최신)의 '공연 관련 안내'에 맞는 서버 값이 없어
+ * SHOW_NOTICE 를 임시로 둔다. 서버와 값을 맞춰야 한다.
+ */
+export type VisitorExportReason = 'ENTRY_CHECK' | 'SHOW_NOTICE' | 'QNA_CHECK' | 'ETC';
 
 export type PaymentExportReason = 'SETTLEMENT' | 'REFUND' | 'ETC';
 

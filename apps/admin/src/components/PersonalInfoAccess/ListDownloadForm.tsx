@@ -8,7 +8,13 @@ import { Button, Checkbox, RadioButton } from '@boolti/ui';
 import { FormEvent, useState } from 'react';
 
 import AccessReasonFields from './AccessReasonFields';
-import { AccessReasonValue, DOWNLOAD_CONFIG, ETC_REASON, isAccessReasonValid } from './constants';
+import {
+  AccessReasonValue,
+  DOWNLOAD_CONFIG,
+  DOWNLOAD_DESCRIPTION,
+  ETC_REASON,
+  isAccessReasonValid,
+} from './constants';
 import Styled from './PersonalInfoAccess.styles';
 
 type FormProps =
@@ -32,15 +38,15 @@ const ListDownloadForm = ({ kind, format, isSubmitting = false, onSubmit }: Prop
     reason: null,
     reasonDetail: '',
   });
-  // PRD: 화면의 해제 상태와 관계없이 기본값은 항상 가린 상태다.
-  const [phone, setPhone] = useState<ShowExportPhone>('MASKED');
+  // 피그마(최신)는 아무것도 고르지 않은 상태로 시작하고, 고르는 것이 필수다.
+  const [phone, setPhone] = useState<ShowExportPhone | null>(null);
   const [isAgreed, setIsAgreed] = useState(false);
 
-  const canSubmit = isAccessReasonValid(reasonValue) && isAgreed && !isSubmitting;
+  const canSubmit = isAccessReasonValid(reasonValue) && phone !== null && isAgreed && !isSubmitting;
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
-    if (!canSubmit || reasonValue.reason === null) return;
+    if (!canSubmit || reasonValue.reason === null || phone === null) return;
 
     const common = {
       format,
@@ -69,7 +75,7 @@ const ListDownloadForm = ({ kind, format, isSubmitting = false, onSubmit }: Prop
   return (
     <Styled.Form onSubmit={handleSubmit}>
       <Styled.Contents>
-        <Styled.Description>{config.description}</Styled.Description>
+        <Styled.Description>{DOWNLOAD_DESCRIPTION}</Styled.Description>
         <AccessReasonFields
           title="다운로드 사유"
           name="downloadReason"
@@ -102,7 +108,6 @@ const ListDownloadForm = ({ kind, format, isSubmitting = false, onSubmit }: Prop
           />
           {config.agreement}
         </Styled.AgreementLabel>
-        {config.notice && <Styled.Notice>{config.notice}</Styled.Notice>}
       </Styled.Contents>
       <Styled.ButtonArea>
         <Button type="submit" size="bold" colorTheme="primary" disabled={!canSubmit}>

@@ -109,33 +109,34 @@ describe('PhoneUnmaskForm', () => {
 });
 
 describe('ListDownloadForm', () => {
-  it('방문자: 연락처는 기본으로 가린 상태이고, PRD 계약대로 요청 값을 만든다', () => {
+  it('방문자: 사유, 연락처 형식, 동의를 모두 골라야 제출되고 API 요청 값을 만든다', () => {
     const onSubmit = vi.fn();
     wrap(<ListDownloadForm kind="visitors" format="xlsx" onSubmit={onSubmit} />);
     const submit = screen.getByRole('button', { name: '다운로드 받기' });
 
-    expect(screen.getByLabelText('포함 (예: 010-****-0000)')).toHaveProperty('checked', true);
-    fireEvent.click(screen.getByLabelText('사전 질문 답변 확인'));
-    expect(submit).toHaveProperty('disabled', true);
+    expect(screen.getByLabelText('포함 (예: 010-****-0000)')).toHaveProperty('checked', false);
+    expect(screen.getByLabelText('해제 (예: 010-0000-0000)')).toHaveProperty('checked', false);
+    fireEvent.click(screen.getByLabelText('공연 관련 안내'));
     fireEvent.click(screen.getByRole('checkbox'));
+    expect(submit).toHaveProperty('disabled', true);
+    fireEvent.click(screen.getByLabelText('포함 (예: 010-****-0000)'));
     expect(submit).toHaveProperty('disabled', false);
 
     fireEvent.click(submit);
     expect(onSubmit).toHaveBeenCalledWith({
       kind: 'visitors',
       format: 'xlsx',
-      reason: 'QNA_CHECK',
+      reason: 'SHOW_NOTICE',
       reasonText: null,
       phone: 'MASKED',
       consentVersion: 'visitor-v1',
     });
   });
 
-  it('결제: 전체 번호와 기타 사유를 고르면 그 값을 보내고 정산 안내를 보여준다', () => {
+  it('결제: 전체 번호와 기타 사유를 고르면 그 값을 보낸다', () => {
     const onSubmit = vi.fn();
     wrap(<ListDownloadForm kind="payments" format="csv" onSubmit={onSubmit} />);
 
-    expect(screen.getByText(/정산 금액은 '정산 관리' 탭/)).toBeTruthy();
     fireEvent.click(screen.getByLabelText('기타'));
     fireEvent.change(screen.getByLabelText('기타 사유'), {
       target: { value: '세무 신고 자료 정리' },

@@ -37,26 +37,29 @@ export const isAccessReasonValid = ({ reason, reasonDetail }: AccessReasonValue)
 
 interface DownloadConfig<Reason extends string, ConsentVersion extends string> {
   reasons: ReasonOption<Reason>[];
-  description: string;
   agreement: string;
-  /** 다운로드 확인창 아래에 덧붙이는 안내 */
-  notice?: string;
   consentVersion: ConsentVersion;
 }
 
-/** 명단 다운로드 확인창 설정. 사유 값과 동의 문구 버전은 다운로드 PRD 의 서버 API 계약을 따른다. */
+/** 명단 다운로드 확인창 본문. 결제·방문자 모두 같다(피그마). */
+export const DOWNLOAD_DESCRIPTION =
+  '파일에 이름과 연락처 같은 개인정보가 포함됩니다. 공연 운영 목적으로만 사용하고, 공연이 끝나면 파일을 삭제해 주세요.';
+
+/**
+ * 명단 다운로드 확인창 설정. 문구는 피그마가 기준이다(기획 확인, 2026-12-15).
+ * 사유 값과 동의 문구 버전은 PRD 의 서버 API 계약을 따르되,
+ * 피그마에만 있는 사유(공연 관련 안내)는 서버 값이 정해지지 않아 임시 값이다.
+ */
 export const DOWNLOAD_CONFIG: {
   visitors: DownloadConfig<VisitorExportReason, VisitorExportRequest['consentVersion']>;
   payments: DownloadConfig<PaymentExportReason, PaymentExportRequest['consentVersion']>;
 } = {
   visitors: {
     reasons: [
-      { value: 'ENTRY_CHECK', label: '입장 확인' },
-      { value: 'QNA_CHECK', label: '사전 질문 답변 확인' },
+      { value: 'ENTRY_CHECK', label: '방문자 입장 확인' },
+      { value: 'SHOW_NOTICE', label: '공연 관련 안내' },
       { value: 'ETC', label: '기타' },
     ],
-    description:
-      '파일에 이름과 연락처 같은 개인정보가 포함됩니다. 공연 운영 목적으로만 사용하고, 공연이 끝나면 파일을 삭제해 주세요.',
     agreement:
       '방문자 정보를 공연 운영 목적 외에 사용하지 않고,\n공연 종료 30일 후에는 파일을 삭제할게요.',
     consentVersion: 'visitor-v1',
@@ -67,11 +70,8 @@ export const DOWNLOAD_CONFIG: {
       { value: 'REFUND', label: '환불 대응' },
       { value: 'ETC', label: '기타' },
     ],
-    description: '파일에는 결제자와 방문자의 이름, 연락처, 결제 금액이 포함돼요.',
     agreement:
-      '결제 정보를 공연 운영과 정산 확인 목적 외에 사용하지 않고,\n공연 종료 30일 후에는 파일을 삭제할게요.',
-    notice:
-      "파일의 결제 금액은 정산 금액과 다를 수 있어요. 정산 금액은 '정산 관리' 탭의 정산 내역서에서 확인해 주세요.",
+      '결제 정보를 공연 운영 목적 외에 사용하지 않고,\n공연 종료 30일 후에는 파일을 삭제할게요.',
     consentVersion: 'payment-v1',
   },
 };
