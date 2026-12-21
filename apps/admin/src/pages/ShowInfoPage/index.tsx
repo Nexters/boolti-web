@@ -381,6 +381,7 @@ const ShowInfoPage = () => {
                       castTeamListDraft?.map((team) => ({
                         name: team.name,
                         members: team.members?.map((member) => ({
+                          userCode: member.userCode,
                           roleName: member.roleName ?? '',
                           userNickname: member.userNickname ?? '',
                           userImgPath: member.userImgPath ?? '',
@@ -440,6 +441,7 @@ const ShowInfoPage = () => {
                   castTeamListDraft?.map((team) => ({
                     name: team.name,
                     members: team.members?.map((member) => ({
+                      userCode: member.userCode,
                       roleName: member.roleName ?? '',
                       userNickname: member.userNickname ?? '',
                       userImgPath: member.userImgPath ?? '',

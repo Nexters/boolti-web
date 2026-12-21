@@ -1,5 +1,6 @@
 import { lazy, Suspense, useRef, useState, useEffect } from 'react';
 import { useSwiper } from 'swiper/react';
+import type { ShowPlaylist } from '@boolti/api';
 import { showToast, checkIsWebView, TOAST_DURATIONS } from '@boolti/bridge';
 import {
   CallIcon,
@@ -12,6 +13,7 @@ import {
 
 import Styled from './ShowPreview.styles';
 import ShowNoticeHtmlContent from './ShowNoticeHtmlContent';
+import ShowPlaylists from './ShowPlaylists';
 
 /** 공연장명을 누른 위치. Summary: 상단 요약, Location: 위치 섹션 */
 export type PlaceProfileEntryPoint = 'Summary' | 'Location';
@@ -25,6 +27,7 @@ interface Props {
     salesStartTime?: string;
     salesEndTime?: string;
     notice: string;
+    playlists?: ShowPlaylist[] | null;
     hostName: string;
     placeName: string;
     streetAddress: string;
@@ -54,6 +57,7 @@ const ShowInfoDetail = ({
     salesStartTime,
     salesEndTime,
     notice,
+    playlists,
     hostName,
     latitude,
     longitude,
@@ -144,6 +148,7 @@ const ShowInfoDetail = ({
           </Styled.ShowInfoMoreButton>
         )}
       </Styled.ShowInfoGroup>
+      {playlists && <ShowPlaylists playlists={playlists} />}
       <Styled.ShowInfoGroup>
         <Styled.ShowInfoTitleContainer>
           <Styled.ShowInfoTitle>위치</Styled.ShowInfoTitle>

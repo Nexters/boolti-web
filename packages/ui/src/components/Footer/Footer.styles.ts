@@ -1,41 +1,45 @@
 import { mq_lg } from '@boolti/ui';
 import styled from '@emotion/styled';
 
-interface BoldTextProps {
+interface LayoutProps {
+  stacked: boolean;
+}
+
+interface BoldTextProps extends LayoutProps {
   darkMode?: boolean;
 }
 
-const Container = styled.footer`
+const Container = styled.footer<LayoutProps>`
   padding: 48px 20px 28px 20px;
   max-width: ${({ theme }) => theme.breakpoint.desktop};
 
   ${mq_lg} {
-    padding: 60px 20px;
+    padding: ${({ stacked }) => (stacked ? '48px 20px 28px' : '60px 20px')};
   }
 `;
 
-const Content = styled.div`
+const Content = styled.div<LayoutProps>`
   display: flex;
   justify-content: space-between;
   flex-direction: column;
 
   ${mq_lg} {
-    flex-direction: row;
+    flex-direction: ${({ stacked }) => (stacked ? 'column' : 'row')};
   }
 `;
 
-const TextGroup = styled.div`
+const TextGroup = styled.div<LayoutProps>`
   display: none;
 
   ${mq_lg} {
-    display: block;
+    display: ${({ stacked }) => (stacked ? 'none' : 'block')};
   }
 `;
 
 const MobileTextGroup = styled(TextGroup)`
   display: block;
   ${mq_lg} {
-    display: none;
+    display: ${({ stacked }) => (stacked ? 'block' : 'none')};
   }
 `;
 
@@ -50,15 +54,15 @@ const BoldText = styled.span<BoldTextProps>`
   display: block;
   white-space: pre-line;
   margin-bottom: 8px;
-  ${({ theme }) => theme.typo.sh1};
+  ${({ theme, stacked }) => (stacked ? theme.typo.sh0 : theme.typo.sh1)};
   color: ${({ theme, darkMode }) => (darkMode ? theme.palette.grey.g40 : theme.palette.grey.g70)};
 `;
 
-const LinkTextGroup = styled.div`
+const LinkTextGroup = styled.div<LayoutProps>`
   margin-top: 24px;
 
   ${mq_lg} {
-    margin-top: 32px;
+    margin-top: ${({ stacked }) => (stacked ? '24px' : '32px')};
   }
 `;
 
@@ -66,12 +70,12 @@ const Link = styled.a`
   cursor: pointer;
 `;
 
-const IconGroup = styled.div`
+const IconGroup = styled.div<LayoutProps>`
   display: flex;
   margin-top: 32px;
 
   ${mq_lg} {
-    margin-top: 0;
+    margin-top: ${({ stacked }) => (stacked ? '32px' : '0')};
   }
 `;
 

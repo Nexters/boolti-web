@@ -2,6 +2,7 @@ import 'swiper/css';
 import 'swiper/css/pagination';
 
 import type { ImgHTMLAttributes } from 'react';
+import type { ShowPlaylist } from '@boolti/api';
 import { useEffect, useRef, useState } from 'react';
 import { Pagination } from 'swiper/modules';
 import { Swiper, SwiperSlide } from 'swiper/react';
@@ -15,7 +16,7 @@ import {
 
 import Styled from './ShowPreview.styles';
 import Tab from '../Tab';
-import ShowCastInfo from './ShowCastInfo';
+import ShowCastInfo, { type ShowCastTeam } from './ShowCastInfo';
 import ShowInfoDetail, { type PlaceProfileEntryPoint } from './ShowInfoDetail';
 import ShowPreviewNotice from './ShowPreviewNotice';
 
@@ -43,6 +44,7 @@ interface ShowPreviewProps {
     streetAddress: string;
     detailAddress: string;
     notice: string;
+    playlists?: ShowPlaylist[] | null;
     hostName: string;
     hostPhoneNumber: string;
     latitude?: number;
@@ -50,15 +52,7 @@ interface ShowPreviewProps {
     /** 연결된 불티 공연장 ID */
     concertHallId?: number;
   };
-  showCastTeams: Array<{
-    name: string;
-    members?: {
-      userCode?: string;
-      roleName: string;
-      userNickname: string;
-      userImgPath: string;
-    }[];
-  }>;
+  showCastTeams: ShowCastTeam[];
   onClickCastMember?: (userCode: string) => void;
   shareDropdownOpen?: boolean;
   logoLinkHref?: string;

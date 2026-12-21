@@ -4,14 +4,15 @@ import Styled from './Footer.styles';
 
 interface FooterProps {
   darkMode?: boolean;
+  stacked?: boolean;
 }
 
-const Footer = ({ darkMode }: FooterProps) => {
+const Footer = ({ darkMode, stacked = false }: FooterProps) => {
   return (
-    <Styled.Container>
-      <Styled.Content>
-        <Styled.MobileTextGroup>
-          <Styled.BoldText darkMode={darkMode}>
+    <Styled.Container stacked={stacked}>
+      <Styled.Content stacked={stacked}>
+        <Styled.MobileTextGroup stacked={stacked}>
+          <Styled.BoldText stacked={stacked} darkMode={darkMode}>
             {'불티' + '\n' + 'Copyright ⓒ Boolti. All Rights Reserved'}
           </Styled.BoldText>
           <Styled.Text>
@@ -25,7 +26,7 @@ const Footer = ({ darkMode }: FooterProps) => {
               '\n' +
               '이메일 : studio.boolti@gmail.com'}
           </Styled.Text>
-          <Styled.LinkTextGroup>
+          <Styled.LinkTextGroup stacked={stacked}>
             <Styled.Text>
               <Styled.Link
                 href="https://boolti.notion.site/5f73661efdcd4507a1e5b6827aa0da70"
@@ -45,8 +46,8 @@ const Footer = ({ darkMode }: FooterProps) => {
             </Styled.Text>
           </Styled.LinkTextGroup>
         </Styled.MobileTextGroup>
-        <Styled.TextGroup>
-          <Styled.BoldText darkMode={darkMode}>
+        <Styled.TextGroup stacked={stacked}>
+          <Styled.BoldText stacked={stacked} darkMode={darkMode}>
             {'불티' + '\n' + 'Copyright ⓒ Boolti. All Rights Reserved'}
           </Styled.BoldText>
           <Styled.Text>
@@ -56,7 +57,7 @@ const Footer = ({ darkMode }: FooterProps) => {
               '\n' +
               'TEL : 0507-1363-5690 | 이메일 : studio.boolti@gmail.com'}
           </Styled.Text>
-          <Styled.LinkTextGroup>
+          <Styled.LinkTextGroup stacked={stacked}>
             <Styled.Text>
               <Styled.Link
                 href="https://boolti.notion.site/5f73661efdcd4507a1e5b6827aa0da70"
@@ -76,7 +77,7 @@ const Footer = ({ darkMode }: FooterProps) => {
             </Styled.Text>
           </Styled.LinkTextGroup>
         </Styled.TextGroup>
-        <Styled.IconGroup>
+        <Styled.IconGroup stacked={stacked}>
           <Styled.IconLink
             href="https://www.instagram.com/boolti.official"
             target="_blank"
