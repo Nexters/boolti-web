@@ -236,7 +236,20 @@ const TableContainer = styled.div`
   }
 `;
 
+/** 페이지 번호(왼쪽)와 연락처 마스킹 해제·다운로드 버튼(오른쪽) */
+const Footer = styled.div`
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+
+  ${mq_lg} {
+    margin-top: 12px;
+  }
+`;
+
 export default {
+  Footer,
   Container,
   QuestionTextButton,
   SummaryContainer,

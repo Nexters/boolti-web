@@ -1,5 +1,6 @@
 import { useEffect, useState, useMemo, useCallback, memo } from 'react';
 import {
+  queryKeys,
   useAdminSalesTicketList,
   useAdminTicketList,
   useShowDetail,
@@ -11,6 +12,14 @@ import { useParams } from 'react-router-dom';
 
 import EnteranceTable from '~/components/EnteranceTable';
 import MobileCardList from '~/components/MobileCardList';
+import {
+  isHandledPersonalInfoError,
+  PersonalInfoActions,
+  PersonalInfoExpired,
+  UnmaskTimerWidget,
+  usePersonalInfoListError,
+  usePhoneUnmask,
+} from '~/components/PersonalInfoAccess';
 import Pagination from '~/components/Pagination';
 
 import Styled from './ShowEnterancePage.styles';
@@ -23,6 +32,7 @@ import ShowDetailUnauthorized, { PAGE_PERMISSION } from '~/components/ShowDetail
 import { useAtom } from 'jotai';
 import { myHostInfoAtom } from '~/components/ShowDetailLayout';
 import { ShareBanner } from '~/components/ShareBanner';
+import { getPersonalInfoAccess } from '~/utils/personalInfoAccess';
 
 type TicketType = 'ALL' | 'USED' | 'UNUSED';
 
@@ -37,7 +47,22 @@ const ShowEnterancePage = () => {
 
   const showId = Number(params!.showId);
   const { data: show } = useShowDetail(showId);
-  const { data: entranceSummary } = useShowEnteranceSummary(showId);
+  // 열람 기간은 서버 값으로 먼저 판단해서, 지났으면 목록을 부르지 않는다.
+  const [isAccessPeriodExpiredByServer, setIsAccessPeriodExpiredByServer] = useState(false);
+  const isAccessPeriodExpired =
+    getPersonalInfoAccess(show?.personalInfoAccessibleUntil).isExpired ||
+    isAccessPeriodExpiredByServer;
+
+  const phoneUnmask = usePhoneUnmask({
+    showId,
+    kind: 'visitors',
+    listQueryKey: queryKeys.adminTicket.ticketList._def,
+  });
+
+  // 기간이 지난 공연은 집계 API 도 막힐 수 있어서 오류 화면 대신 카드만 뺀다.
+  const { data: entranceSummary } = useShowEnteranceSummary(showId, {
+    useErrorBoundary: !isAccessPeriodExpired,
+  });
   const { data: enteranceInfo } = useShowEnteranceInfo(showId);
 
   const useTicketUsedFilter =
@@ -54,13 +79,26 @@ const ShowEnterancePage = () => {
       })),
     [salesTicketList],
   );
-  const { data: ticketList, isLoading: isTicketListLoading } = useAdminTicketList(
+  const {
+    data: ticketList,
+    isLoading: isTicketListLoading,
+    error: ticketListError,
+  } = useAdminTicketList(
     showId,
     currentPage,
     debouncedSearchText,
     selectedTicketId,
     useTicketUsedFilter,
+    {
+      unmasked: phoneUnmask.isUnmasked,
+      enabled: !!show && !isAccessPeriodExpired,
+      useErrorBoundary: (error) => !isHandledPersonalInfoError(error),
+    },
   );
+  usePersonalInfoListError(ticketListError, {
+    onUnmaskRequired: phoneUnmask.expire,
+    onAccessPeriodExpired: () => setIsAccessPeriodExpiredByServer(true),
+  });
 
   const deviceWidth = useDeviceWidth();
   const theme = useTheme();
@@ -92,7 +130,8 @@ const ShowEnterancePage = () => {
     setCurrentPage(0);
   }, [selectedTicketId, useTicketUsedFilter, debouncedSearchText]);
 
-  if (!show || !entranceSummary || !enteranceInfo || !ticketList || !myHostInfo) return null;
+  if (!show || !enteranceInfo || !myHostInfo) return null;
+  if (!isAccessPeriodExpired && (!entranceSummary || !ticketList)) return null;
 
   if (!PAGE_PERMISSION['방문자 관리'].includes(myHostInfo.type)) {
     return (
@@ -111,8 +150,54 @@ const ShowEnterancePage = () => {
   } = entranceSummary ?? {};
   const { managerCode } = enteranceInfo ?? {};
 
+  const summaryCards = (
+    <Styled.SummaryContainer>
+      <Styled.Summary colorTheme="white">
+        <Styled.SumamryLabel bold>입장 코드 : {managerCode}</Styled.SumamryLabel>
+        <Styled.QuestionTextButton
+          onClick={() => {
+            window.open('https://boolti.notion.site/d83a2f0e0b3f4b83afa7cec5b0a36d45', '_blank');
+          }}
+        >
+          사용 방법
+        </Styled.QuestionTextButton>
+      </Styled.Summary>
+      {entranceSummary && (
+        <>
+          <Styled.Summary colorTheme="grey">
+            <Styled.SumamryLabel>방문 예정자</Styled.SumamryLabel>
+            <Styled.SumamryValue>{notEnteredTicketCount}명</Styled.SumamryValue>
+          </Styled.Summary>
+          <Styled.Summary colorTheme="grey">
+            <Styled.SumamryLabel>방문자</Styled.SumamryLabel>
+            <Styled.SumamryValue>{enteredTicketCount}명</Styled.SumamryValue>
+          </Styled.Summary>
+        </>
+      )}
+    </Styled.SummaryContainer>
+  );
+
+  if (isAccessPeriodExpired) {
+    return (
+      <>
+        <Styled.Container>
+          {summaryCards}
+          <PersonalInfoExpired />
+        </Styled.Container>
+        <ShareBanner text="PC에서 정보를 한 눈에 확인해 보세요" />
+      </>
+    );
+  }
+
   return (
     <>
+      {phoneUnmask.isUnmasked && !isMobile && (
+        <UnmaskTimerWidget
+          remainingMs={phoneUnmask.remainingMs}
+          isExtending={phoneUnmask.isExtending}
+          onExtend={phoneUnmask.extend}
+        />
+      )}
       {totalTicketCount === 0 ? (
         <Styled.EmptyContainer>
           <BooltiGreyIcon />
@@ -122,29 +207,7 @@ const ShowEnterancePage = () => {
         </Styled.EmptyContainer>
       ) : (
         <Styled.Container>
-          <Styled.SummaryContainer>
-            <Styled.Summary colorTheme="white">
-              <Styled.SumamryLabel bold>입장 코드 : {managerCode}</Styled.SumamryLabel>
-              <Styled.QuestionTextButton
-                onClick={() => {
-                  window.open(
-                    'https://boolti.notion.site/d83a2f0e0b3f4b83afa7cec5b0a36d45',
-                    '_blank',
-                  );
-                }}
-              >
-                사용 방법
-              </Styled.QuestionTextButton>
-            </Styled.Summary>
-            <Styled.Summary colorTheme="grey">
-              <Styled.SumamryLabel>방문 예정자</Styled.SumamryLabel>
-              <Styled.SumamryValue>{notEnteredTicketCount}명</Styled.SumamryValue>
-            </Styled.Summary>
-            <Styled.Summary colorTheme="grey">
-              <Styled.SumamryLabel>방문자</Styled.SumamryLabel>
-              <Styled.SumamryValue>{enteredTicketCount}명</Styled.SumamryValue>
-            </Styled.Summary>
-          </Styled.SummaryContainer>
+          {summaryCards}
           <Styled.EnteranceSummaryContainer>
             <Styled.SummaryButtonContainer>
               <Styled.EnteranceSummaryButton
@@ -226,13 +289,23 @@ const ShowEnterancePage = () => {
               />
             </>
           )}
-          {totalPages > 1 && (
-            <Pagination
-              totalPages={totalPages}
-              currentPage={currentPage}
-              onClickPage={setCurrentPage}
-            />
-          )}
+          <Styled.Footer>
+            {totalPages > 1 && (
+              <Pagination
+                totalPages={totalPages}
+                currentPage={currentPage}
+                onClickPage={setCurrentPage}
+              />
+            )}
+            {!isMobile && (
+              <PersonalInfoActions
+                showId={showId}
+                kind="visitors"
+                isUnmasked={phoneUnmask.isUnmasked}
+                onUnmask={phoneUnmask.unmask}
+              />
+            )}
+          </Styled.Footer>
         </Styled.Container>
       )}
       <ShareBanner text="PC에서 정보를 한 눈에 확인해 보세요" />

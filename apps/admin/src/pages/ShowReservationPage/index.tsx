@@ -1,4 +1,5 @@
 import {
+  queryKeys,
   TicketStatus,
   useAdminReservationSummaryV2,
   useShowDetail,
@@ -9,6 +10,14 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 
 import MobileCardList from '~/components/MobileCardList';
+import {
+  isHandledPersonalInfoError,
+  PersonalInfoActions,
+  PersonalInfoExpired,
+  UnmaskTimerWidget,
+  usePersonalInfoListError,
+  usePhoneUnmask,
+} from '~/components/PersonalInfoAccess';
 import Pagination from '~/components/Pagination';
 import ReservationTable from '~/components/ReservationTable';
 import TicketTypeSelect from '~/components/TicketTypeSelect';
@@ -21,6 +30,7 @@ import { myHostInfoAtom } from '~/components/ShowDetailLayout';
 import { useAtom } from 'jotai';
 import ShowDetailUnauthorized, { PAGE_PERMISSION } from '~/components/ShowDetailUnauthorized';
 import { ShareBanner } from '~/components/ShareBanner';
+import { getPersonalInfoAccess } from '~/utils/personalInfoAccess';
 
 const emptyLabel: Record<TicketStatus, string> = {
   COMPLETE: '결제 완료된 티켓이 없어요.',
@@ -47,15 +57,42 @@ const ShowReservationPage = () => {
   const isMobile = deviceWidth < parseInt(theme.breakpoint.mobile, 10);
 
   const { data: show } = useShowDetail(showId);
-  const { data: reservationSummary } = useAdminReservationSummaryV2(showId);
-  const { data: reservationData, isLoading: isReservationPagesLoading } =
-    useShowReservationWithTickets(
-      showId,
-      currentPage,
-      selectedTicketType.value === 'ALL' ? undefined : selectedTicketType.value,
-      selectedTicketStatus,
-      debouncedSearchText,
-    );
+  // 열람 기간은 서버 값으로 먼저 판단해서, 지났으면 목록을 부르지 않는다.
+  const [isAccessPeriodExpiredByServer, setIsAccessPeriodExpiredByServer] = useState(false);
+  const isAccessPeriodExpired =
+    getPersonalInfoAccess(show?.personalInfoAccessibleUntil).isExpired ||
+    isAccessPeriodExpiredByServer;
+
+  const phoneUnmask = usePhoneUnmask({
+    showId,
+    kind: 'payments',
+    listQueryKey: queryKeys.show.reservationWithTickets._def,
+  });
+
+  // 기간이 지난 공연은 집계 API 도 막힐 수 있어서 오류 화면 대신 카드만 뺀다.
+  const { data: reservationSummary } = useAdminReservationSummaryV2(showId, {
+    useErrorBoundary: !isAccessPeriodExpired,
+  });
+  const {
+    data: reservationData,
+    isLoading: isReservationPagesLoading,
+    error: reservationError,
+  } = useShowReservationWithTickets(
+    showId,
+    currentPage,
+    selectedTicketType.value === 'ALL' ? undefined : selectedTicketType.value,
+    selectedTicketStatus,
+    debouncedSearchText,
+    {
+      unmasked: phoneUnmask.isUnmasked,
+      enabled: !!show && !isAccessPeriodExpired,
+      useErrorBoundary: (error) => !isHandledPersonalInfoError(error),
+    },
+  );
+  usePersonalInfoListError(reservationError, {
+    onUnmaskRequired: phoneUnmask.expire,
+    onAccessPeriodExpired: () => setIsAccessPeriodExpiredByServer(true),
+  });
   const totalPages = reservationData?.totalPages ?? 0;
   const reservations = (reservationData?.content ?? []).filter(
     ({ paymentManagementStatus, salesTicketType }) =>
@@ -80,7 +117,8 @@ const ShowReservationPage = () => {
     setCurrentPage(0);
   }, [selectedTicketType, selectedTicketStatus, debouncedSearchText]);
 
-  if (!show || !reservationSummary || !myHostInfo) return null;
+  if (!show || !myHostInfo) return null;
+  if (!reservationSummary && !isAccessPeriodExpired) return null;
 
   if (!PAGE_PERMISSION['결제 관리'].includes(myHostInfo.type)) {
     return (
@@ -91,6 +129,41 @@ const ShowReservationPage = () => {
       />
     );
   }
+
+  if (isAccessPeriodExpired) {
+    return (
+      <>
+        <Styled.Container>
+          {reservationSummary && (
+            <Styled.TicketSummaryContainer>
+              <Styled.TicketSummary colorTheme="grey">
+                <Styled.TicketSumamryLabel>결제 건수</Styled.TicketSumamryLabel>
+                <Styled.TicketSumamryValue>
+                  {reservationSummary.totalReservationCount}건
+                </Styled.TicketSumamryValue>
+              </Styled.TicketSummary>
+              <Styled.TicketSummary colorTheme="grey">
+                <Styled.TicketSumamryLabel>발권 티켓</Styled.TicketSumamryLabel>
+                <Styled.TicketSumamryValue>
+                  {reservationSummary.totalReservedTicketCount}매
+                </Styled.TicketSumamryValue>
+              </Styled.TicketSummary>
+              <Styled.TicketSummary colorTheme="red">
+                <Styled.TicketSumamryLabel>결제 금액</Styled.TicketSumamryLabel>
+                <Styled.TicketSumamryValue>
+                  {reservationSummary.totalPaymentAmount.toLocaleString()}원
+                </Styled.TicketSumamryValue>
+              </Styled.TicketSummary>
+            </Styled.TicketSummaryContainer>
+          )}
+          <PersonalInfoExpired />
+        </Styled.Container>
+        <ShareBanner text="PC에서 정보를 한 눈에 확인해 보세요" />
+      </>
+    );
+  }
+
+  if (!reservationSummary) return null;
 
   const {
     totalPaymentAmount,
@@ -103,6 +176,13 @@ const ShowReservationPage = () => {
 
   return (
     <>
+      {phoneUnmask.isUnmasked && !isMobile && (
+        <UnmaskTimerWidget
+          remainingMs={phoneUnmask.remainingMs}
+          isExtending={phoneUnmask.isExtending}
+          onExtend={phoneUnmask.extend}
+        />
+      )}
       {totalReservationCount === 0 ? (
         <Styled.EmptyContainer>
           <BooltiGreyIcon />
@@ -219,13 +299,23 @@ const ShowReservationPage = () => {
               />
             </>
           )}
-          {totalPages > 1 && (
-            <Pagination
-              totalPages={totalPages}
-              currentPage={currentPage}
-              onClickPage={setCurrentPage}
-            />
-          )}
+          <Styled.Footer>
+            {totalPages > 1 && (
+              <Pagination
+                totalPages={totalPages}
+                currentPage={currentPage}
+                onClickPage={setCurrentPage}
+              />
+            )}
+            {!isMobile && (
+              <PersonalInfoActions
+                showId={showId}
+                kind="payments"
+                isUnmasked={phoneUnmask.isUnmasked}
+                onUnmask={phoneUnmask.unmask}
+              />
+            )}
+          </Styled.Footer>
         </Styled.Container>
       )}
       <ShareBanner text="PC에서 정보를 한 눈에 확인해 보세요" />
