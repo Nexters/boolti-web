@@ -10,3 +10,4 @@ export * from './concertHall';
 export * from './superAdminConcertHall';
 export * from './naverMaps';
 export * from './showExport';
+export * from './personalInfo';

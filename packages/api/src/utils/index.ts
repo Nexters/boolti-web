@@ -49,3 +49,66 @@ export const parseContentDispositionFileName = (header: string | null) => {
 
   return null;
 };
+
+interface ErrorBody {
+  type?: string;
+  errorTraceId?: string;
+  detail?: string;
+}
+
+/** 오류 응답 본문을 읽는다. 원래 응답은 다른 곳에서도 읽을 수 있게 복사본을 읽는다. */
+const readErrorBody = async (error: HTTPError): Promise<ErrorBody> => {
+  try {
+    const body = (await error.response.clone().json()) as Record<string, unknown> | null;
+    const text = (value: unknown) => (typeof value === 'string' ? value : undefined);
+    return {
+      // 서버는 type 에 담고, 다운로드 PRD 는 code 라고 적어서 둘 다 본다.
+      type: text(body?.type) ?? text(body?.code),
+      errorTraceId: text(body?.errorTraceId),
+      detail: text(body?.detail),
+    };
+  } catch {
+    return {};
+  }
+};
+
+/** 오류 응답 본문의 종류 값을 읽는다. HTTP 오류가 아니거나 본문이 JSON 이 아니면 undefined. */
+export const getHttpErrorType = async (error: unknown): Promise<string | undefined> => {
+  if (error instanceof CustomHttpError && error.type) return error.type;
+  if (!(error instanceof HTTPError)) return undefined;
+  return (await readErrorBody(error)).type;
+};
+
+/**
+ * HTTP 오류를 본문의 type, errorTraceId, detail 이 담긴 CustomHttpError 로 바꿔 던진다.
+ * react-query 의 useErrorBoundary 판단처럼 오류 종류를 동기로 봐야 하는 조회에 쓴다.
+ */
+export const withHttpErrorType = async <T>(request: Promise<T>): Promise<T> => {
+  try {
+    return await request;
+  } catch (error) {
+    if (!(error instanceof HTTPError) || error instanceof CustomHttpError) throw error;
+    const body = await readErrorBody(error);
+    throw new CustomHttpError({
+      request: error.request,
+      response: error.response,
+      options: error.options,
+      customOptions: {
+        errorTraceId: body.errorTraceId ?? '',
+        type: body.type ?? 'UNKNOWN',
+        detail: body.detail ?? error.message,
+      },
+    });
+  }
+};
+
+/**
+ * 서버가 오프셋 없이 보내는 한국 시간(yyyy-MM-ddTHH:mm:ss)을 Date 로 읽는다.
+ * new Date 에 그대로 넣으면 브라우저 시간대로 읽혀서 +09:00 을 붙인다. 읽을 수 없으면 null.
+ */
+export const parseKstDateTime = (value: string | null | undefined) => {
+  if (!value) return null;
+  const hasOffset = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(value);
+  const date = new Date(hasOffset ? value : `${value}+09:00`);
+  return Number.isNaN(date.getTime()) ? null : date;
+};

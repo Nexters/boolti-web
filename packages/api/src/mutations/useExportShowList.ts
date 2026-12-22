@@ -11,7 +11,7 @@ const DEFAULT_FILE_NAME: Record<ShowExportRequest['kind'], string> = {
 
 /**
  * 결제·방문자 정보 파일을 받는다. 서버가 권한, 열람 기간, 연락처 가림을 확인하고 파일을 만든다.
- * 오류는 ky 의 HTTPError 로 던진다. 열람 기간이 지나면 403 에 code ACCESS_PERIOD_EXPIRED 가 온다.
+ * 오류는 ky 의 HTTPError 로 던진다. 열람 기간이 지나면 403 에 ACCESS_PERIOD_EXPIRED 가 온다(getHttpErrorType 으로 읽는다).
  */
 export const exportShowList = async (
   showId: number,

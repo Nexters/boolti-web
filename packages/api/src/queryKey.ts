@@ -3,11 +3,11 @@ import type { SearchParamsOption } from 'ky';
 
 import { fetcher, instance } from './fetcher';
 import { IS_SUPER_ADMIN } from './constants';
+import { withHttpErrorType } from './utils';
 import {
   EntranceInfoResponse,
   EntranceSummaryResponse,
   PageEntranceResponse,
-  PageReservationResponse,
   PageReservationWithTicketsResponse,
   ReservationSummaryResponse,
   SalesTicketTypeResponseV2,
@@ -298,8 +298,10 @@ export const adminTicketQueryKeys = createQueryKeys('adminTicket', {
     reservationNameOrPhoneNumber: string,
     salesTicketTypeId: string[],
     isUsed?: boolean,
+    unmasked = false,
   ) => ({
-    queryKey: [showId, page, reservationNameOrPhoneNumber, salesTicketTypeId, isUsed],
+    // 가린 번호와 전체 번호가 같은 캐시에 섞이지 않게 unmasked 를 키에 넣는다.
+    queryKey: [showId, page, reservationNameOrPhoneNumber, salesTicketTypeId, isUsed, unmasked],
     queryFn: () => {
       const searchParams: SearchParamsOption = {
         page,
@@ -309,9 +311,14 @@ export const adminTicketQueryKeys = createQueryKeys('adminTicket', {
       if (typeof isUsed !== 'undefined') {
         searchParams.isUsed = isUsed;
       }
-      return fetcher.get<PageTicketWithReservationResponse>(`web/v1/shows/${showId}/tickets`, {
-        searchParams,
-      });
+      if (unmasked) {
+        searchParams.unmasked = true;
+      }
+      return withHttpErrorType(
+        fetcher.get<PageTicketWithReservationResponse>(`web/v1/shows/${showId}/tickets`, {
+          searchParams,
+        }),
+      );
     },
   }),
 });
@@ -334,40 +341,23 @@ export const showQueryKeys = createQueryKeys('show', {
     queryFn: () =>
       fetcher.get<ReservationSummaryResponse>(`web/v1/host/shows/${showId}/reservation-summaries`),
   }),
-  reservation: (
-    showId: number,
-    page: number,
-    ticketType: TicketType | undefined = undefined,
-    ticketStatus: TicketStatus | undefined = undefined,
-    reservationNameOrPhoneNumber?: string,
-  ) => ({
-    queryKey: [showId, page, reservationNameOrPhoneNumber, ticketType, ticketStatus],
-    queryFn: () => {
-      const searchParams: SearchParamsOption = {
-        page,
-      };
-      if (ticketType) {
-        searchParams.ticketType = ticketType;
-      }
-      if (ticketStatus) {
-        searchParams.ticketStatus = ticketStatus;
-      }
-      if (reservationNameOrPhoneNumber) {
-        searchParams.reservationNameOrPhoneNumber = reservationNameOrPhoneNumber;
-      }
-      return fetcher.get<PageReservationResponse>(`web/v1/host/shows/${showId}/reservations`, {
-        searchParams,
-      });
-    },
-  }),
   reservationWithTickets: (
     showId: number,
     page: number,
     ticketType: TicketType | undefined = undefined,
     paymentManagementStatus: TicketStatus | undefined = undefined,
     reservationNameOrPhoneNumber?: string,
+    unmasked = false,
   ) => ({
-    queryKey: [showId, page, reservationNameOrPhoneNumber, ticketType, paymentManagementStatus],
+    // 가린 번호와 전체 번호가 같은 캐시에 섞이지 않게 unmasked 를 키에 넣는다.
+    queryKey: [
+      showId,
+      page,
+      reservationNameOrPhoneNumber,
+      ticketType,
+      paymentManagementStatus,
+      unmasked,
+    ],
     queryFn: () => {
       const searchParams: SearchParamsOption = {
         page,
@@ -381,11 +371,13 @@ export const showQueryKeys = createQueryKeys('show', {
       if (reservationNameOrPhoneNumber) {
         searchParams.reservationNameOrPhoneNumber = reservationNameOrPhoneNumber;
       }
-      return fetcher.get<PageReservationWithTicketsResponse>(
-        `web/v2/shows/${showId}/reservations`,
-        {
+      if (unmasked) {
+        searchParams.unmasked = true;
+      }
+      return withHttpErrorType(
+        fetcher.get<PageReservationWithTicketsResponse>(`web/v2/shows/${showId}/reservations`, {
           searchParams,
-        },
+        }),
       );
     },
   }),

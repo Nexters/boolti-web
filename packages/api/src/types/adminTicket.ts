@@ -1,4 +1,5 @@
 import { PageResponse, TicketType } from './common';
+import { PreQuestionAnswerValue } from './personalInfo';
 
 export interface AdminTicketSalesInfoResponse {
   /** 공연 ID */
@@ -109,6 +110,8 @@ export interface TicketWithReservationResponse {
   usedAt?: string;
   /** 티켓 생성 일시 */
   createdAt: string;
+  /** 사전 질문 답변. 서버가 이 API 에 넣기 전에는 오지 않는다 */
+  preQuestionAnswers?: PreQuestionAnswerValue[];
 }
 
 export type PageTicketWithReservationResponse = PageResponse<TicketWithReservationResponse>;
