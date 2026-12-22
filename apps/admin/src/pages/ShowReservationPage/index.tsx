@@ -19,6 +19,7 @@ import {
   usePhoneUnmask,
 } from '~/components/PersonalInfoAccess';
 import Pagination from '~/components/Pagination';
+import { PaymentInfoSheet } from '~/components/PersonalInfoSheet';
 import ReservationTable from '~/components/ReservationTable';
 import TicketTypeSelect from '~/components/TicketTypeSelect';
 
@@ -51,6 +52,8 @@ const ShowReservationPage = () => {
 
   const showId = Number(params!.showId);
   const [currentPage, setCurrentPage] = useState(0);
+  // 모바일에서 카드를 눌러 연 결제 정보 바텀시트의 주문(csReservationId)
+  const [selectedReservationId, setSelectedReservationId] = useState<number | null>(null);
 
   const deviceWidth = useDeviceWidth();
   const theme = useTheme();
@@ -101,6 +104,10 @@ const ShowReservationPage = () => {
         salesTicketType?.ticketType === selectedTicketType.value),
   );
 
+  const selectedReservation = reservations.find(
+    ({ csReservationId }) => csReservationId === selectedReservationId,
+  );
+
   const onClickReset = () => {
     setSelectedTicketType({ value: 'ALL', label: '티켓 전체' });
     setSearchText('');
@@ -116,6 +123,11 @@ const ShowReservationPage = () => {
   useEffect(() => {
     setCurrentPage(0);
   }, [selectedTicketType, selectedTicketStatus, debouncedSearchText]);
+
+  // 목록이 바뀌면 열린 바텀시트를 닫는다.
+  useEffect(() => {
+    setSelectedReservationId(null);
+  }, [currentPage, selectedTicketType, selectedTicketStatus, debouncedSearchText]);
 
   if (!show || !myHostInfo) return null;
   if (!reservationSummary && !isAccessPeriodExpired) return null;
@@ -296,6 +308,7 @@ const ShowReservationPage = () => {
                 searchText={debouncedSearchText}
                 emptyText={emptyLabel[selectedTicketStatus]}
                 onClickReset={onClickReset}
+                onClickItem={setSelectedReservationId}
               />
             </>
           )}
@@ -317,6 +330,13 @@ const ShowReservationPage = () => {
             )}
           </Styled.Footer>
         </Styled.Container>
+      )}
+      {isMobile && selectedReservation && (
+        <PaymentInfoSheet
+          reservation={selectedReservation}
+          status={selectedTicketStatus}
+          onClose={() => setSelectedReservationId(null)}
+        />
       )}
       <ShareBanner text="PC에서 정보를 한 눈에 확인해 보세요" />
     </>

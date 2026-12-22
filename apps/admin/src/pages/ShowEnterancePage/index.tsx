@@ -22,6 +22,7 @@ import {
   usePhoneUnmask,
 } from '~/components/PersonalInfoAccess';
 import Pagination from '~/components/Pagination';
+import { VisitorInfoSheet } from '~/components/PersonalInfoSheet';
 
 import Styled from './ShowEnterancePage.styles';
 import { useDeviceWidth } from '~/hooks/useDeviceWidth';
@@ -45,6 +46,8 @@ const ShowEnterancePage = () => {
   const [searchText, setSearchText] = useState('');
   const [debouncedSearchText, setDebouncedSearchText] = useState('');
   const [currentPage, setCurrentPage] = useState(0);
+  // 모바일에서 카드를 눌러 연 방문자 정보 바텀시트의 티켓
+  const [selectedTicketListId, setSelectedTicketListId] = useState<number | null>(null);
 
   const showId = Number(params!.showId);
   const { data: show } = useShowDetail(showId);
@@ -126,6 +129,8 @@ const ShowEnterancePage = () => {
     [ticketList, useTicketUsedFilter],
   );
 
+  const selectedTicket = tickets.find(({ id }) => id === selectedTicketListId);
+
   const onClickReset = useCallback(() => {
     setSelectedTicketId([]);
     setSearchText('');
@@ -141,6 +146,11 @@ const ShowEnterancePage = () => {
   useEffect(() => {
     setCurrentPage(0);
   }, [selectedTicketId, useTicketUsedFilter, debouncedSearchText]);
+
+  // 목록이 바뀌면 열린 바텀시트를 닫는다.
+  useEffect(() => {
+    setSelectedTicketListId(null);
+  }, [currentPage, selectedTicketId, useTicketUsedFilter, debouncedSearchText]);
 
   if (!show || !enteranceInfo || !myHostInfo) return null;
   if (!isAccessPeriodExpired && (!entranceSummary || !ticketList)) return null;
@@ -312,6 +322,7 @@ const ShowEnterancePage = () => {
                 searchText={debouncedSearchText}
                 emptyText={useTicketUsedFilter ? '아직 방문자가 없어요.' : '미방문자가 없어요.'}
                 onClickReset={onClickReset}
+                onClickItem={setSelectedTicketListId}
               />
             </>
           )}
@@ -333,6 +344,13 @@ const ShowEnterancePage = () => {
             )}
           </Styled.Footer>
         </Styled.Container>
+      )}
+      {isMobile && selectedTicket && (
+        <VisitorInfoSheet
+          ticket={selectedTicket}
+          preQuestions={preQuestions}
+          onClose={() => setSelectedTicketListId(null)}
+        />
       )}
       <ShareBanner text="PC에서 정보를 한 눈에 확인해 보세요" />
     </>
