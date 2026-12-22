@@ -6,6 +6,7 @@ import {
   useShowDetail,
   useShowEnteranceInfo,
   useShowEnteranceSummary,
+  usePreQuestions,
 } from '@boolti/api';
 import { ClearIcon, SearchIcon } from '@boolti/icon';
 import { useParams } from 'react-router-dom';
@@ -64,6 +65,17 @@ const ShowEnterancePage = () => {
     useErrorBoundary: !isAccessPeriodExpired,
   });
   const { data: enteranceInfo } = useShowEnteranceInfo(showId);
+  // 사전 질문은 부가 정보라 못 받아도 표는 그대로 보여 준다.
+  const { data: preQuestionsData } = usePreQuestions(showId, {
+    enabled: !!show && !isAccessPeriodExpired,
+    useErrorBoundary: false,
+  });
+  const preQuestions = useMemo(
+    () => [...(preQuestionsData?.preQuestions ?? [])].sort((a, b) => a.sequence - b.sequence),
+    [preQuestionsData],
+  );
+  // 사전 질문이 있는 공연은 켜진 상태로 시작한다(피그마).
+  const [isPreQuestionVisible, setIsPreQuestionVisible] = useState(true);
 
   const useTicketUsedFilter =
     enteranceTicketType === 'ALL' ? undefined : enteranceTicketType === 'USED';
@@ -239,6 +251,19 @@ const ShowEnterancePage = () => {
               </Styled.EnteranceSummaryButton>
             </Styled.SummaryButtonContainer>
             <Styled.FilterContainer>
+              {!isMobile && preQuestions.length > 0 && (
+                <Styled.PreQuestionToggle>
+                  <Styled.PreQuestionToggleSwitch
+                    type="button"
+                    role="switch"
+                    aria-checked={isPreQuestionVisible}
+                    aria-label="사전 질문 보기"
+                    isOn={isPreQuestionVisible}
+                    onClick={() => setIsPreQuestionVisible((visible) => !visible)}
+                  />
+                  사전 질문 보기
+                </Styled.PreQuestionToggle>
+              )}
               <TicketNameFilter
                 selectedValues={selectedTicketId}
                 updateSelectValues={setSelectedTicketId}
@@ -268,6 +293,7 @@ const ShowEnterancePage = () => {
               <Styled.TableContainer>
                 <EnteranceTable
                   data={tickets}
+                  preQuestions={isPreQuestionVisible ? preQuestions : undefined}
                   isEnteredTicket={useTicketUsedFilter}
                   searchText={debouncedSearchText}
                   onClickReset={onClickReset}

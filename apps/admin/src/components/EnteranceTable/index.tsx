@@ -5,16 +5,18 @@ import {
   useReactTable,
 } from '@tanstack/react-table';
 import { format } from 'date-fns/format';
+import { useMemo } from 'react';
 
 import { boldText } from '~/utils/boldText';
 import { formatPhoneNumber } from '~/utils/format';
 
 import Styled from './EnteranceTable.styles';
 import { TicketWithReservationResponse } from '@boolti/api/src/types/adminTicket';
+import type { PreQuestionItem } from '@boolti/api';
 
 const columnHelper = createColumnHelper<TicketWithReservationResponse>();
 
-const columns = [
+const baseColumns = [
   columnHelper.accessor('csTicketId', {
     header: '티켓 번호',
     minSize: 120,
@@ -57,28 +59,61 @@ const columns = [
     header: '티켓명',
     minSize: 80,
   }),
-  columnHelper.accessor('usedAt', {
-    header: '방문 일시',
-    cell: (props) => {
-      const value = props.getValue();
-      return value ? (
-        format(value, 'yyyy.MM.dd HH:mm')
-      ) : (
-        <Styled.DisabledText>아직 방문하지 않았습니다.</Styled.DisabledText>
-      );
-    },
-  }),
 ];
+
+const usedAtColumn = columnHelper.accessor('usedAt', {
+  header: '방문 일시',
+  cell: (props) => {
+    const value = props.getValue();
+    return value ? (
+      format(value, 'yyyy.MM.dd HH:mm')
+    ) : (
+      <Styled.DisabledText>아직 방문하지 않았습니다.</Styled.DisabledText>
+    );
+  },
+});
+
+/** 사전 질문마다 답변 열 하나. 답이 없으면 '-' */
+const createPreQuestionColumn = ({ id, question }: PreQuestionItem) =>
+  columnHelper.display({
+    id: `preQuestion-${id}`,
+    header: () => <Styled.EllipsisText title={question}>{question}</Styled.EllipsisText>,
+    cell: (props) => {
+      const answer = props.row.original.preQuestionAnswers?.find(
+        ({ preQuestionId }) => preQuestionId === id,
+      )?.answer;
+      return answer ? <Styled.EllipsisText title={answer}>{answer}</Styled.EllipsisText> : '-';
+    },
+    minSize: 160,
+    maxSize: 240,
+  });
 
 interface Props {
   data: TicketWithReservationResponse[];
+  /**
+   * 사전 질문 보기를 켰을 때의 질문 목록(순서대로). 있으면 방문 일시 대신 질문별 답변 열을 붙인다(피그마).
+   */
+  preQuestions?: PreQuestionItem[];
   isEnteredTicket?: boolean;
   searchText: string;
   onClickReset?: VoidFunction;
 }
 
-const EnteranceTable = ({ searchText, data, isEnteredTicket, onClickReset }: Props) => {
+const EnteranceTable = ({
+  searchText,
+  data,
+  preQuestions = [],
+  isEnteredTicket,
+  onClickReset,
+}: Props) => {
   const isSearchResult = searchText !== '';
+  const columns = useMemo(
+    () =>
+      preQuestions.length > 0
+        ? [...baseColumns, ...preQuestions.map(createPreQuestionColumn)]
+        : [...baseColumns, usedAtColumn],
+    [preQuestions],
+  );
   const table = useReactTable({
     columns,
     data,

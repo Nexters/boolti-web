@@ -76,7 +76,16 @@ const SearchResult = styled.span`
   overflow: hidden;
 `;
 
+const EllipsisText = styled.span`
+  display: block;
+  max-width: 216px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+`;
+
 export default {
+  EllipsisText,
   Container,
   HeaderItem,
   HeaderRow,
