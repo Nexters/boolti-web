@@ -174,20 +174,22 @@ describe('ListDownloadForm', () => {
   });
 });
 
+const THIRTY_MINUTES = 30 * 60 * 1000;
+
 describe('useUnmaskTimer', () => {
   it('30분 뒤 만료 콜백을 부르고, 연장하면 시간이 처음으로 돌아간다', () => {
     vi.useFakeTimers();
     const onExpire = vi.fn();
     const { result } = renderHook(() => useUnmaskTimer({ onExpire }));
 
-    act(() => result.current.start());
+    act(() => result.current.start(Date.now() + THIRTY_MINUTES));
     expect(result.current.isUnmasked).toBe(true);
     expect(formatRemainingTime(result.current.remainingMs)).toBe('30:00');
 
     act(() => vi.advanceTimersByTime(29 * 60 * 1000));
     expect(formatRemainingTime(result.current.remainingMs)).toBe('01:00');
 
-    act(() => result.current.extend());
+    act(() => result.current.extend(Date.now() + THIRTY_MINUTES));
     expect(formatRemainingTime(result.current.remainingMs)).toBe('30:00');
 
     act(() => vi.advanceTimersByTime(30 * 60 * 1000));
@@ -199,7 +201,7 @@ describe('useUnmaskTimer', () => {
 describe('useUnmaskTimer 연장', () => {
   it('해제 중이 아닐 때 연장을 눌러도 해제되지 않는다', () => {
     const { result } = renderHook(() => useUnmaskTimer());
-    act(() => result.current.extend());
+    act(() => result.current.extend(Date.now() + THIRTY_MINUTES));
     expect(result.current.isUnmasked).toBe(false);
   });
 
@@ -207,7 +209,7 @@ describe('useUnmaskTimer 연장', () => {
     vi.useFakeTimers();
     const onExpire = vi.fn();
     const { result } = renderHook(() => useUnmaskTimer({ onExpire }));
-    act(() => result.current.start());
+    act(() => result.current.start(Date.now() + THIRTY_MINUTES));
 
     // 타이머가 늦게 도는 상황을 흉내 내려고 시계만 옮긴다.
     vi.setSystemTime(Date.now() + 31 * 60 * 1000);

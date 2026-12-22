@@ -1,3 +1,4 @@
+import type { PaymentUnmaskReason, VisitorUnmaskReason } from '@boolti/api';
 import { Button, Checkbox } from '@boolti/ui';
 import { FormEvent, useState } from 'react';
 
@@ -12,7 +13,7 @@ import {
 import Styled from './PersonalInfoAccess.styles';
 
 export interface PhoneUnmaskFormValues {
-  reason: string;
+  reason: PaymentUnmaskReason | VisitorUnmaskReason;
   reasonText: string | null;
 }
 
@@ -37,7 +38,8 @@ const PhoneUnmaskForm = ({ kind, isSubmitting = false, onSubmit }: Props) => {
     if (!canSubmit || reasonValue.reason === null) return;
 
     onSubmit({
-      reason: reasonValue.reason,
+      // 라디오 값은 UNMASK_CONFIG 의 사유 목록에서만 나온다.
+      reason: reasonValue.reason as PhoneUnmaskFormValues['reason'],
       reasonText: reasonValue.reason === ETC_REASON ? reasonValue.reasonDetail.trim() : null,
     });
   };

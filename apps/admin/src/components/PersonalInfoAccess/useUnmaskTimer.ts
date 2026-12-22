@@ -1,38 +1,37 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { UNMASK_DURATION_MS } from './constants';
-
 interface Options {
   /** 유효 시간이 끝나 연락처를 다시 가릴 때 한 번 호출된다 */
   onExpire?: () => void;
-  durationMs?: number;
 }
 
 /**
- * 마스킹 해제 유효 시간을 센다.
+ * 마스킹 해제 유효 시간을 센다. 만료 시각은 서버가 해제·연장 응답으로 준 값을 쓴다.
  * 상태를 메모리에만 두므로 새로고침하거나 다른 탭으로 옮겨 페이지가 사라지면 다시 가려진다.
  */
-const useUnmaskTimer = ({ onExpire, durationMs = UNMASK_DURATION_MS }: Options = {}) => {
+const useUnmaskTimer = ({ onExpire }: Options = {}) => {
   const [expiresAt, setExpiresAt] = useState<number | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const onExpireRef = useRef(onExpire);
   onExpireRef.current = onExpire;
 
-  const start = useCallback(() => {
-    const current = Date.now();
-    setNow(current);
-    setExpiresAt(current + durationMs);
-  }, [durationMs]);
+  const start = useCallback((nextExpiresAt: number) => {
+    setNow(Date.now());
+    setExpiresAt(nextExpiresAt);
+  }, []);
 
   const stop = useCallback(() => setExpiresAt(null), []);
 
   const isRunningRef = useRef(false);
   isRunningRef.current = expiresAt !== null;
 
-  const extend = useCallback(() => {
-    if (!isRunningRef.current) return;
-    start();
-  }, [start]);
+  const extend = useCallback(
+    (nextExpiresAt: number) => {
+      if (!isRunningRef.current) return;
+      start(nextExpiresAt);
+    },
+    [start],
+  );
 
   useEffect(() => {
     if (expiresAt === null) return;
@@ -74,9 +73,9 @@ const useUnmaskTimer = ({ onExpire, durationMs = UNMASK_DURATION_MS }: Options =
   return {
     isUnmasked,
     remainingMs,
-    /** 해제를 시작한다. 사유 팝업을 거친 뒤에만 부른다. */
+    /** 서버가 준 만료 시각(ms)까지 해제한다. 사유 팝업과 해제 API 를 거친 뒤에만 부른다. */
     start,
-    /** 해제 중일 때만 시간을 처음으로 돌린다. 해제 중이 아니면 아무것도 하지 않는다. */
+    /** 해제 중일 때만 만료 시각을 새 값으로 바꾼다. 해제 중이 아니면 아무것도 하지 않는다. */
     extend,
     stop,
   };

@@ -1,11 +1,20 @@
 import type {
   PaymentExportReason,
   PaymentExportRequest,
+  PaymentUnmaskReason,
+  PersonalInfoTarget,
   VisitorExportReason,
   VisitorExportRequest,
+  VisitorUnmaskReason,
 } from '@boolti/api';
 
 export type PersonalInfoKind = 'visitors' | 'payments';
+
+/** 화면 쪽 이름과 서버 target 값의 대응 */
+export const PERSONAL_INFO_TARGET: Record<PersonalInfoKind, PersonalInfoTarget> = {
+  visitors: 'VISITORS',
+  payments: 'PAYMENTS',
+};
 
 export interface ReasonOption<Reason extends string = string> {
   value: Reason;
@@ -20,14 +29,28 @@ export const DIALOG_TITLE = {
   download: '명단 다운로드',
 } as const;
 
+/**
+ * 해제·연장·만료·다운로드 토스트 문구. 피그마 캡처(해상도가 낮음)에서 읽은 값이다.
+ * 실패 문구는 피그마에 없어 다운로드 PRD 의 실패 토스트와 같은 말투로 썼다.
+ */
+export const UNMASK_TOAST = {
+  unmasked: '연락처 마스킹을 해제했습니다.',
+  extended: '마스킹 해제 유효 시간을 연장했습니다.',
+  expired: '마스킹 해제 유효 시간이 만료되었습니다.',
+  unmaskFailed: '연락처 마스킹을 해제하지 못했어요. 잠시 후 다시 시도해 주세요.',
+  extendFailed: '시간을 연장하지 못했어요. 잠시 후 다시 시도해 주세요.',
+} as const;
+
+export const DOWNLOAD_TOAST = {
+  done: '명단을 다운로드했습니다.',
+  failed: '파일을 만들지 못했어요. 잠시 후 다시 시도해 주세요.',
+} as const;
+
 /** '기타' 사유의 최소 글자 수. 피그마 프레임 이름 「사유 6자 이상 입력」 기준 */
 export const ETC_REASON_MIN_LENGTH = 6;
 
 /** '기타' 사유의 최대 글자 수. 다운로드 PRD 의 reasonText 제한과 같다 */
 export const ETC_REASON_MAX_LENGTH = 100;
-
-/** 마스킹 해제가 유지되는 시간 */
-export const UNMASK_DURATION_MS = 30 * 60 * 1000;
 
 export interface AccessReasonValue<Reason extends string = string> {
   reason: Reason | null;
@@ -53,8 +76,7 @@ export const DOWNLOAD_DESCRIPTION =
 
 /**
  * 명단 다운로드 확인창 설정. 문구는 피그마가 기준이다(기획 확인, 2026-12-15).
- * 사유 값과 동의 문구 버전은 PRD 의 서버 API 계약을 따르되,
- * 피그마에만 있는 사유(공연 관련 안내)는 서버 값이 정해지지 않아 임시 값이다.
+ * 사유 값과 동의 문구 버전은 서버 API 계약을 따른다. '공연 관련 안내'는 SHOW_NOTICE 로 확정했다.
  */
 export const DOWNLOAD_CONFIG: {
   visitors: DownloadConfig<VisitorExportReason, VisitorExportRequest['consentVersion']>;
@@ -83,13 +105,12 @@ export const DOWNLOAD_CONFIG: {
 };
 
 /**
- * 연락처 마스킹 해제 확인창 설정. 문구는 피그마 기준이다.
- * 해제 기록 API 가 아직 없어서 사유 값은 임시다. API 가 정해지면 맞춘다.
+ * 연락처 마스킹 해제 확인창 설정. 문구는 피그마, 사유 값은 서버 해제 API 를 따른다.
  */
-export const UNMASK_CONFIG: Record<
-  PersonalInfoKind,
-  { reasons: ReasonOption[]; agreement: string }
-> = {
+export const UNMASK_CONFIG: {
+  visitors: { reasons: ReasonOption<VisitorUnmaskReason>[]; agreement: string };
+  payments: { reasons: ReasonOption<PaymentUnmaskReason>[]; agreement: string };
+} = {
   visitors: {
     reasons: [
       { value: 'ENTRY_CHECK', label: '방문자 입장 확인' },
