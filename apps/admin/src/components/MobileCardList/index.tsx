@@ -23,14 +23,30 @@ interface Props {
   searchText: string;
   emptyText: string;
   onClickReset: VoidFunction;
+  /** 주면 카드를 눌러 상세(바텀시트)를 연다 */
+  onClickItem?: (id: number) => void;
 }
 
-function MobileCardList({ searchText, items, emptyText, onClickReset }: Props) {
+function MobileCardList({ searchText, items, emptyText, onClickReset, onClickItem }: Props) {
   const isEmpty = items.length === 0;
   const isSearchResult = searchText !== '';
   const Elements = items.map((item) => {
     return (
-      <Styled.CardItem key={item.id}>
+      <Styled.CardItem
+        key={item.id}
+        {...(onClickItem && {
+          role: 'button',
+          tabIndex: 0,
+          isClickable: true,
+          onClick: () => onClickItem(item.id),
+          onKeyDown: (event: React.KeyboardEvent) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+              event.preventDefault();
+              onClickItem(item.id);
+            }
+          },
+        })}
+      >
         {item.badgeText && (
           <Styled.Row>
             <Badge colorTheme="grey">{item.badgeText}</Badge>

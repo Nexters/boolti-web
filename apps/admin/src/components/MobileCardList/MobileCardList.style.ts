@@ -20,9 +20,11 @@ const Container = styled.div<{ isEmpty: boolean }>`
   }
 `;
 
-const CardItem = styled.div`
+const CardItem = styled.div<{ isClickable?: boolean }>`
   width: 100%;
   padding: 20px 0;
+  cursor: ${({ isClickable }) => (isClickable ? 'pointer' : 'default')};
+  text-align: left;
   &:not(:last-of-type) {
     border-bottom: 1px solid ${({ theme }) => theme.palette.grey.g10};
   }

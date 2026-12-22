@@ -44,6 +44,11 @@ export interface ShowResponse {
   /** 연결된 불티 공연장 ID. 미연결 시 null/undefined */
   concertHallId?: number;
   createdAt: string;
+  /**
+   * 결제·방문자 정보를 볼 수 있는 마지막 시각(한국 시간 yyyy-MM-ddTHH:mm:ss, 공연일 +30일째 23:59:59).
+   * 공연일이 없으면 null 이고, 이때는 서버도 막지 않는다.
+   */
+  personalInfoAccessibleUntil?: string | null;
 }
 
 export type ShowSummaryResponse = Array<{

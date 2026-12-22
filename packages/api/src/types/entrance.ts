@@ -1,4 +1,5 @@
 import { PageResponse, TicketType } from './common';
+import { PreQuestionAnswerValue } from './personalInfo';
 
 export interface EntranceResponse {
   /** 티켓 ID */
@@ -17,6 +18,8 @@ export interface EntranceResponse {
   enteredAt: string;
   /** CS용(유저용) 티켓 ID */
   csTicketId: string;
+  /** 사전 질문 답변. 답이 없으면 빈 배열 */
+  preQuestionAnswers: PreQuestionAnswerValue[];
 }
 
 export type PageEntranceResponse = PageResponse<EntranceResponse>;

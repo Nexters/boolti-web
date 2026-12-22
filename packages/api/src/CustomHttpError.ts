@@ -3,9 +3,12 @@ import { HTTPError } from 'ky';
 
 import { ERROR_CODE } from './constants';
 
+/** ERROR_CODE 에 없는 서버 오류 종류(예: ACCESS_PERIOD_EXPIRED)도 담는다. */
+type CustomHttpErrorType = keyof typeof ERROR_CODE | (string & NonNullable<unknown>);
+
 interface CustomHttpErrorOptions {
   errorTraceId: string;
-  type: keyof typeof ERROR_CODE;
+  type: CustomHttpErrorType;
   detail: string;
 }
 
@@ -18,7 +21,7 @@ export interface CustomHttpErrorParams {
 
 export class CustomHttpError extends HTTPError {
   public errorTraceId?: string;
-  public type?: keyof typeof ERROR_CODE;
+  public type?: CustomHttpErrorType;
   public detail?: string;
   public status: number;
 

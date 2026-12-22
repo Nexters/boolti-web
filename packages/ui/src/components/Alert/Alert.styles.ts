@@ -6,7 +6,7 @@ const ALERT_WIDTH = '450px';
 const ALERT_MOBILE_WIDTH = '264px';
 
 interface ConfirmButtonProps {
-  colorTheme?: 'primary' | 'neutral';
+  colorTheme?: 'primary' | 'neutral' | 'line';
 }
 
 const DimmedArea = styled.div`
@@ -64,12 +64,16 @@ const ConfirmButton = styled.button<ConfirmButtonProps>`
   height: 48px;
   padding: 0 20px;
   border-radius: 4px;
+  ${({ theme, colorTheme }) =>
+    colorTheme === 'line' ? `border: 1px solid ${theme.palette.grey.g90};` : ''}
   background-color: ${({ theme, colorTheme }) => {
     if (colorTheme === 'neutral') return theme.palette.grey.g90;
+    if (colorTheme === 'line') return theme.palette.grey.w;
 
     return theme.palette.primary.o1;
   }};
-  color: ${({ theme }) => theme.palette.grey.w};
+  color: ${({ theme, colorTheme }) =>
+    colorTheme === 'line' ? theme.palette.grey.g90 : theme.palette.grey.w};
   ${({ theme }) => theme.typo.sh1};
   cursor: pointer;
 

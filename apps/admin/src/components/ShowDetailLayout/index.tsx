@@ -21,11 +21,13 @@ import Layout from '../Layout/index.tsx';
 import Styled from './ShowDetailLayout.styles.ts';
 import ShowSettingDialogContent from '../ShowSettingDialogContent/index.tsx';
 import { HostListItem, HostType } from '@boolti/api/src/types/host.ts';
-import { atom, useAtom, useAtomValue } from 'jotai';
+import { atom, useAtom, useAtomValue, useSetAtom } from 'jotai';
 import { useEffect } from 'react';
 import ProfileDropdown from '../ProfileDropdown/index.tsx';
 import HostList from '../ShowSettingDialogContent/components/HostList/index.tsx';
 import { useDeviceWidth } from '~/hooks/useDeviceWidth.ts';
+import { getPersonalInfoAccess } from '~/utils/personalInfoAccess';
+import { PAGE_PERMISSION } from '../ShowDetailUnauthorized';
 import ShowDeleteDialogContent from '../ShowDeleteDialogContent/index.tsx';
 
 const settlementTooltipText = {
@@ -42,6 +44,14 @@ interface ShowDetailLayoutProps {
 export const myHostInfoAtom = atom<HostListItem | null>(null);
 
 export const middlewareAtom = atom<(() => Promise<boolean>) | undefined>(undefined);
+
+/** 결제·방문자 관리 페이지가 마스킹 해제 유효 시간 위젯을 그려 넣는 헤더 아래 자리 */
+export const personalInfoWidgetSlotAtom = atom<HTMLDivElement | null>(null);
+
+const PERSONAL_INFO_BANNER_TEXT = {
+  payments: '결제 정보',
+  visitors: '방문자 정보',
+} as const;
 
 interface TabItemProps {
   type: 'INFO' | 'TICKET' | 'PRE_QUESTION' | 'RESERVATION' | 'ENTRANCE' | 'SETTLEMENT';
@@ -174,6 +184,10 @@ const ShowDetailLayout = ({ children }: ShowDetailLayoutProps) => {
   const showId = Number(params!.showId);
 
   const [, setMyHostInfo] = useAtom(myHostInfoAtom);
+  const setPersonalInfoWidgetSlot = useSetAtom(personalInfoWidgetSlotAtom);
+
+  const reservationMatch = useMatch(PATH.SHOW_RESERVATION);
+  const entranceMatch = useMatch(PATH.SHOW_ENTRANCE);
 
   const { data: show } = useShowDetail(showId);
   const { data: myHostInfoData } = useMyHostInfo(showId);
@@ -190,6 +204,19 @@ const ShowDetailLayout = ({ children }: ShowDetailLayoutProps) => {
   if (!show || !myHostInfoData || !showSalesInfo) {
     return null;
   }
+
+  // 결제·방문자 관리에서만, 그 페이지를 볼 수 있는 사람에게 열람 마감일을 알린다.
+  const personalInfoPage = reservationMatch
+    ? ({ kind: 'payments', name: '결제 관리' } as const)
+    : entranceMatch
+      ? ({ kind: 'visitors', name: '방문자 관리' } as const)
+      : null;
+  const personalInfoAccess = getPersonalInfoAccess(show.personalInfoAccessibleUntil);
+  const isPersonalInfoBannerVisible =
+    personalInfoPage !== null &&
+    PAGE_PERMISSION[personalInfoPage.name].includes(myHostInfoData.type) &&
+    !personalInfoAccess.isExpired &&
+    personalInfoAccess.untilLabel !== null;
 
   return (
     <>
@@ -300,6 +327,20 @@ const ShowDetailLayout = ({ children }: ShowDetailLayoutProps) => {
                 </Styled.Tab>
               </Styled.TabContainer>
             </Styled.HeaderContent>
+          </>
+        }
+        headerMenu={
+          <>
+            {isPersonalInfoBannerVisible && (
+              <Styled.PersonalInfoBanner>
+                <Styled.PersonalInfoBannerText>
+                  {personalInfoAccess.untilLabel}까지만{' '}
+                  {PERSONAL_INFO_BANNER_TEXT[personalInfoPage.kind]} 조회 및 파일 다운로드가
+                  가능해요.
+                </Styled.PersonalInfoBannerText>
+              </Styled.PersonalInfoBanner>
+            )}
+            <Styled.PersonalInfoWidgetSlot ref={setPersonalInfoWidgetSlot} />
           </>
         }
         headerContainerStyle={{

@@ -236,7 +236,58 @@ const TableContainer = styled.div`
   }
 `;
 
+/** 페이지 번호(왼쪽)와 연락처 마스킹 해제·다운로드 버튼(오른쪽) */
+const Footer = styled.div`
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+
+  ${mq_lg} {
+    margin-top: 12px;
+  }
+`;
+
+const PreQuestionToggle = styled.div`
+  ${({ theme }) => theme.typo.b2};
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: 20px;
+  color: ${({ theme }) => theme.palette.grey.g90};
+  white-space: nowrap;
+`;
+
+/** 사전 질문 관리 화면의 토글과 같은 모양을 조금 작게 쓴다. */
+const PreQuestionToggleSwitch = styled.button<{ isOn: boolean }>`
+  position: relative;
+  flex-shrink: 0;
+  width: 36px;
+  height: 20px;
+  border-radius: 10px;
+  border: none;
+  cursor: pointer;
+  background-color: ${({ theme, isOn }) =>
+    isOn ? theme.palette.primary.o1 : theme.palette.grey.g20};
+  transition: background-color 0.2s ease;
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: ${({ isOn }) => (isOn ? '18px' : '2px')};
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background-color: ${({ theme }) => theme.palette.grey.w};
+    transition: left 0.2s ease;
+  }
+`;
+
 export default {
+  PreQuestionToggle,
+  PreQuestionToggleSwitch,
+  Footer,
   Container,
   QuestionTextButton,
   SummaryContainer,

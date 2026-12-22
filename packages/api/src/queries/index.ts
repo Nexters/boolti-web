@@ -16,7 +16,6 @@ import useShowLastSettlementEvent from './useShowLastSettlementEvent';
 import useShowList from './useShowList';
 import useShowPreview from './useShowPreview';
 import useShowSettlementSummary from './useShowSettlementSummary';
-import useShowReservations from './useShowReservations';
 import useShowReservationSummary from './useShowReservationSummary';
 import useShowSalesInfo from './useShowSalesInfo';
 import useShowSettlementInfo from './useShowSettlementInfo';
@@ -106,7 +105,6 @@ export {
   useShowList,
   useAdminReservationSummaryV2,
   useShowPreview,
-  useShowReservations,
   useShowReservationSummary,
   useShowSalesInfo,
   useShowSettlementInfo,

@@ -186,6 +186,27 @@ const AuthorSettingButton = styled(Button)`
   }
 `;
 
+const PersonalInfoBanner = styled.div`
+  background-color: #eff5ff;
+`;
+
+const PersonalInfoBannerText = styled.p`
+  ${({ theme }) => theme.typo.b1};
+  color: ${({ theme }) => theme.palette.grey.g70};
+  max-width: ${({ theme }) => theme.breakpoint.desktop};
+  margin: 0 auto;
+  padding: 9px 20px;
+  word-break: keep-all;
+`;
+
+/** 마스킹 해제 유효 시간 위젯이 붙는 자리. 고정 헤더 바로 아래에 떠 있다. */
+const PersonalInfoWidgetSlot = styled.div`
+  position: relative;
+  max-width: ${({ theme }) => theme.breakpoint.desktop};
+  height: 0;
+  margin: 0 auto;
+`;
+
 export default {
   HeaderLeft,
   BackButton,
@@ -201,4 +222,7 @@ export default {
   Tab,
   TabItem,
   AuthorSettingButton,
+  PersonalInfoBanner,
+  PersonalInfoBannerText,
+  PersonalInfoWidgetSlot,
 };
