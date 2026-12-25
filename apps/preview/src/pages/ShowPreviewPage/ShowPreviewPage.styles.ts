@@ -4,7 +4,7 @@ import styled from '@emotion/styled';
 const PREVIEW_MAX_WIDTH = '640px';
 
 const ShowPreviewPage = styled.div`
-  background-color: ${({ theme }) => theme.palette.grey.g00};
+  background-color: ${({ theme }) => theme.palette.mobile.grey.g95};
 `;
 
 const ShowPreviewContainer = styled.div`
@@ -49,8 +49,8 @@ const ReservationButton = styled.button`
   justify-content: center;
   align-items: center;
   border-radius: 4px;
-  background-color: ${({ theme }) => theme.palette.primary.o1};
-  color: ${({ theme }) => theme.palette.grey.w};
+  background-color: ${({ theme }) => theme.palette.mobile.primary.o1};
+  color: ${({ theme }) => theme.palette.mobile.grey.g05};
   ${({ theme }) => theme.typo.sh1};
   cursor: pointer;
 
@@ -66,8 +66,8 @@ const ReservationButtonMobile = styled.button`
   justify-content: center;
   align-items: center;
   border-radius: 4px;
-  background-color: ${({ theme }) => theme.palette.primary.o1};
-  color: ${({ theme }) => theme.palette.grey.w};
+  background-color: ${({ theme }) => theme.palette.mobile.primary.o1};
+  color: ${({ theme }) => theme.palette.mobile.grey.g05};
   ${({ theme }) => theme.typo.sh1};
   cursor: pointer;
 

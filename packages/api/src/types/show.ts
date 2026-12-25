@@ -257,6 +257,11 @@ export type ShowInvitationCodeListResponse = {
   used: boolean;
 }[];
 
+export interface ShowPlaylist {
+  name: string;
+  links: Partial<Record<'youtube' | 'spotify' | 'appleMusic' | 'melon' | 'genie', string | null>>;
+}
+
 export interface ShowPreviewResponse {
   id: number;
   groupId: number;
@@ -290,6 +295,7 @@ export interface ShowPreviewResponse {
   hostName: string;
   hostPhoneNumber: string;
   reservationStatus: boolean;
+  playlists?: ShowPlaylist[] | null;
 }
 
 export interface ShowSettlementInfoResponse {

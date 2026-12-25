@@ -93,6 +93,7 @@ const ShowPreviewPage = () => {
     latitude,
     longitude,
     concertHallId,
+    playlists,
   } = previewData;
 
   const placeProfileClickHandler = (hallId: number, entryPoint: 'Summary' | 'Location') => {
@@ -235,6 +236,7 @@ const ShowPreviewPage = () => {
               latitude,
               longitude,
               notice: text,
+              playlists,
               hostName: hostName,
               hostPhoneNumber: hostPhoneNumber,
               concertHallId,
@@ -266,7 +268,7 @@ const ShowPreviewPage = () => {
             naverMapClientId={X_NCP_APIGW_API_KEY_ID}
           />
           <Styled.FooterWrapper>
-            <Footer darkMode />
+            <Footer darkMode stacked />
           </Styled.FooterWrapper>
           <Styled.ReservationButtonWrapper>
             <Styled.ReservationButton type="button" onClick={reservationButtonClickHandler}>

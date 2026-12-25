@@ -17,6 +17,7 @@ const ShowInfoDetailPage: React.FC = () => {
   const {
     date,
     notice,
+    playlists,
     salesEndTime,
     salesStartTime,
     hostName,
@@ -62,6 +63,7 @@ const ShowInfoDetailPage: React.FC = () => {
           streetAddress,
           detailAddress,
           notice,
+          playlists,
           hostName,
           latitude,
           longitude,

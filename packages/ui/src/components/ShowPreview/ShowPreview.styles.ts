@@ -19,18 +19,34 @@ const ShowPreview = styled.div`
 const ShowPreviewHeader = styled.div`
   padding: 0 38px;
   padding-top: 16px;
-  padding-bottom: 32px;
+  padding-bottom: 24px;
   display: flex;
   flex-direction: column;
   background: ${({ theme }) => theme.palette.mobile.grey.g90};
   border-bottom-left-radius: 20px;
   border-bottom-right-radius: 20px;
 
+  --swiper-pagination-bullet-horizontal-gap: 3px;
+  ${mq_lg} {
+    --swiper-pagination-bullet-horizontal-gap: 4px;
+  }
+
   .swiper-pagination-bullet {
-    width: 7px;
-    height: 7px;
+    width: 5px;
+    height: 5px;
+    ${mq_lg} {
+      width: 7px;
+      height: 7px;
+    }
     opacity: 0.5;
     background-color: ${({ theme }) => theme.palette.mobile.grey.w};
+  }
+
+  .swiper-pagination {
+    bottom: 12px;
+    ${mq_lg} {
+      bottom: 16px;
+    }
   }
 
   .swiper-pagination-bullet-active {
@@ -40,6 +56,15 @@ const ShowPreviewHeader = styled.div`
   .swiper-slide {
     display: flex;
     justify-content: center;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 8px;
+      background: linear-gradient(to top, rgba(9, 10, 11, 0.5), transparent 20%);
+      pointer-events: none;
+    }
   }
 `;
 
@@ -108,6 +133,8 @@ const ShowImage = styled.img<ShowImageProps>`
   height: auto;
   aspect-ratio: 299 / 419;
   object-fit: cover;
+  border: 1px solid ${({ theme }) => theme.palette.mobile.grey.g80};
+  border-radius: 8px;
 `;
 
 const ShowName = styled.h2`
@@ -120,7 +147,7 @@ const ShowName = styled.h2`
 const ShowHeaderInfoList = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
 `;
 
 const ShowHeaderInfoItem = styled.div`
@@ -129,6 +156,8 @@ const ShowHeaderInfoItem = styled.div`
   gap: 6px;
   ${({ theme }) => theme.typo.b3};
   color: ${({ theme }) => theme.palette.mobile.grey.g30};
+  line-height: 24px;
+  flex-wrap: wrap;
 `;
 
 /** 공연장 프로필이 연결된 경우의 헤더 공연장명. 아이콘·이름·화살표 전체가 터치 영역이다. */
@@ -138,6 +167,7 @@ const ShowHeaderPlaceButton = styled.button`
   gap: 6px;
   ${({ theme }) => theme.typo.b3};
   color: ${({ theme }) => theme.palette.mobile.grey.g30};
+  line-height: 24px;
   text-align: left;
   cursor: pointer;
   transition: opacity 0.2s;
@@ -221,11 +251,7 @@ const ShowPreviewTicketPeriodText = styled.p`
 `;
 
 const ShowInfo = styled.div`
-  padding: 8px 0;
-`;
-
-const CastInfo = styled.div`
-  padding-bottom: 16px;
+  padding: 8px 0 0;
 `;
 
 const ShowInfoGroup = styled.div`
@@ -234,6 +260,7 @@ const ShowInfoGroup = styled.div`
 
   &:last-of-type {
     border-bottom: none;
+    padding-bottom: 32px;
   }
 `;
 
@@ -293,6 +320,7 @@ const ShowInfoSubtitleButton = styled.button`
 
 const ShowInfoDescription = styled.div<ShowInfoDescriptionProps>`
   ${({ theme }) => theme.typo.b3};
+  line-height: 24px;
   color: ${({ theme }) => theme.palette.mobile.grey.g30};
   overflow-wrap: break-word;
   word-break: break-word;
@@ -326,6 +354,7 @@ const ShowInfoDescription = styled.div<ShowInfoDescriptionProps>`
 
 const ShowInfoDescriptionText = styled.p`
   ${({ theme }) => theme.typo.b3};
+  line-height: 24px;
   color: ${({ theme }) => theme.palette.mobile.grey.g30};
   overflow-wrap: break-word;
   word-break: break-word;
@@ -363,7 +392,7 @@ const ShowInfoDescriptionBadge = styled.div`
   ${({ theme }) => theme.typo.c1};
   color: ${({ theme }) => theme.palette.mobile.grey.g30};
   padding: 0 8px;
-  height: 22px;
+  height: 24px;
   border-radius: 999px;
 `;
 
@@ -387,6 +416,7 @@ const ShowHost = styled.div`
 
 const ShowHostName = styled.span`
   ${({ theme }) => theme.typo.b3};
+  line-height: 24px;
 `;
 
 const ShowHostLink = styled.div`
@@ -417,81 +447,6 @@ const ShowHostLinkMobile = styled.div`
   }
 `;
 
-const ShowCastList = styled.ul`
-  display: flex;
-  flex-wrap: wrap;
-  gap: 20px 0;
-`;
-
-const ShowCastListItem = styled.li<{ clickable?: boolean }>`
-  display: flex;
-  width: calc(50% - 8px);
-  overflow: hidden;
-  cursor: ${({ clickable }) => (clickable ? 'pointer' : 'default')};
-
-  &:nth-of-type(2n + 1) {
-    margin-right: 8px;
-  }
-
-  &:nth-of-type(2n) {
-    margin-left: 8px;
-  }
-`;
-
-const UserImage = styled.div`
-  box-sizing: border-box;
-  width: 46px;
-  height: 46px;
-  border-radius: 46px;
-  background-repeat: no-repeat;
-  background-size: cover;
-  background-position: center;
-  background-image: var(--imgPath);
-  margin-right: 8px;
-  flex: 0 0 auto;
-`;
-
-const UserInfoWrap = styled.div`
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-`;
-
-const UserNickname = styled.span`
-  ${({ theme }) => theme.typo.b3};
-  color: ${({ theme }) => theme.palette.mobile.grey.g10};
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  overflow: hidden;
-`;
-
-const UserRoleName = styled.span`
-  ${({ theme }) => theme.typo.b1};
-  color: ${({ theme }) => theme.palette.mobile.grey.g50};
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  overflow: hidden;
-`;
-
-const EmptryCastTeam = styled.div`
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  height: 250px;
-  width: 100%;
-`;
-
-const EmptyCastTeamTitle = styled.h3`
-  ${({ theme }) => theme.typo.point.p2};
-  color: ${({ theme }) => theme.palette.mobile.grey.g30};
-`;
-
-const EmptyCastTeamDescription = styled.p`
-  ${({ theme }) => theme.typo.b3};
-  color: ${({ theme }) => theme.palette.mobile.grey.g30};
-`;
-
 export default {
   ShowPreview,
   ShowPreviewHeader,
@@ -510,7 +465,6 @@ export default {
   ShowPreviewTicketPeriodInfo,
   ShowPreviewTicketPeriodTitle,
   ShowPreviewTicketPeriodText,
-  CastInfo,
   ShowInfo,
   ShowInfoGroup,
   ShowInfoTitleContainer,
@@ -529,13 +483,4 @@ export default {
   ShowHostName,
   ShowHostLink,
   ShowHostLinkMobile,
-  ShowCastList,
-  ShowCastListItem,
-  UserImage,
-  UserInfoWrap,
-  UserNickname,
-  UserRoleName,
-  EmptryCastTeam,
-  EmptyCastTeamTitle,
-  EmptyCastTeamDescription,
 };
